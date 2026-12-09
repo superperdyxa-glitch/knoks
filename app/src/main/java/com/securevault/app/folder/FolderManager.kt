@@ -141,22 +141,6 @@ class FolderManager(private val context: Context) {
     fun candidates(): List<InstalledApp> = AppCloner.listInstalledApps(context)
 
     /**
-     * Разбудить обработчик внутри папки.
-     *
-     * Межпрофильный фильтр регистрирует код, выполняющийся ВНУТРИ папки.
-     * Если его ещё нет (папка создана старой версией), достаточно один раз
-     * запустить наше приложение там — и пересылка наладится сама.
-     */
-    fun primeContainer(): Boolean {
-        val handle = profileHandle ?: return false
-        val launcherAlias = ComponentName(context, "com.securevault.app.LauncherReal")
-        return runCatching {
-            launcherApps.startMainActivity(launcherAlias, handle, null, null)
-            true
-        }.getOrDefault(false)
-    }
-
-    /**
      * Добавление приложения. Открывает папку, если она была закрыта, и
      * отдаёт установку внутреннему обработчику.
      */
@@ -170,11 +154,15 @@ class FolderManager(private val context: Context) {
         return AppCloner.sendToContainer(context, app)
     }
 
-    /** Удаляет приложение из папки (данные внутри стираются системой). */
+    /**
+     * Удаляет приложение из папки: копия в контейнере удаляется, её данные
+     * стираются системой. Удаление идёт через тот же межпрофильный канал,
+     * что и установка; результат показывает обработчик внутри папки.
+     */
     fun removeApp(app: FolderApp): Boolean {
         ensureUnlocked()
         prefs.edit().remove("pref_" + app.packageName).apply()
-        return true
+        return AppCloner.sendRemovalToContainer(context, app.packageName, app.label)
     }
 }
 

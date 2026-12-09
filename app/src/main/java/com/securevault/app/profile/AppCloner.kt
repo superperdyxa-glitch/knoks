@@ -55,7 +55,6 @@ object AppCloner {
             putExtra(ProfileInstallActivity.EXTRA_LABEL, app.label)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-
         Log.i(TAG, "sendToContainer: pkg=${app.packageName} action=${intent.action} apkPaths=${app.apkPaths.size}")
 
         // Диагностика разрешения intent. В СВОЁМ профиле приёмник отключён
@@ -94,6 +93,30 @@ object AppCloner {
     }
 
     /**
+     * Удаляет приложение из контейнера (копию в рабочем профиле).
+     *
+     * Идёт тем же маршрутом, что и установка: неявный intent через
+     * cross-profile фильтр, обработчик внутри папки. Данные копии стираются
+     * системой при удалении пакета.
+     */
+    fun sendRemovalToContainer(context: Context, packageName: String, label: String): Boolean {
+        val intent = Intent(ProfileInstallActivity.ACTION_REMOVE).apply {
+            putExtra(ProfileInstallActivity.EXTRA_REMOVE_PACKAGE, packageName)
+            putExtra(ProfileInstallActivity.EXTRA_LABEL, label)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        Log.i(TAG, "sendRemovalToContainer: pkg=$packageName")
+        return runCatching {
+            context.startActivity(intent)
+            Log.i(TAG, "sendRemovalToContainer: startActivity ok for $packageName")
+            true
+        }.getOrElse {
+            Log.w(TAG, "sendRemovalToContainer: startActivity FAILED for $packageName", it)
+            false
+        }
+    }
+
+    /**
      * Регистрирует межпрофильные фильтры. Вызывается из [AdminReceiver]
      * при создании контейнера и из MainActivity при запуске внутри контейнера —
      * второе нужно для профилей, созданных до появления этой функции.
@@ -109,7 +132,10 @@ object AppCloner {
 
             // Эксперимент: фильтр в ОБЕ стороны (семантика направления
             // FLAG_*_CAN_ACCESS_* проверялась на TECNO) + CATEGORY_DEFAULT.
-            val installFilter = IntentFilter(ProfileInstallActivity.ACTION).apply {
+            // Оба действия (установка и удаление) — в одном фильтре.
+            val installFilter = IntentFilter().apply {
+                addAction(ProfileInstallActivity.ACTION)
+                addAction(ProfileInstallActivity.ACTION_REMOVE)
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(

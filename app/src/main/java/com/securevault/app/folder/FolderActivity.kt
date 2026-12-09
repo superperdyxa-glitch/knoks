@@ -157,9 +157,9 @@ class FolderActivity : AppCompatActivity() {
                 val app = candidates[which]
                 Toast.makeText(this, getString(R.string.folder_adding, app.label), Toast.LENGTH_SHORT).show()
                 if (!manager.addApp(app)) {
-                    // Пересылка пока не зарегистрирована — будим свой обработчик
-                    // внутри папки, после чего следующий тап уже сработает.
-                    manager.primeContainer()
+                    // Фильтры пересылки самовосстанавливаются при обновлении APK
+                    // (PackageReplacedReceiver внутри папки). Раньше здесь был
+                    // primeContainer() — он поднимал UI прямо в рабочем профиле.
                     Toast.makeText(this, R.string.folder_retry, Toast.LENGTH_LONG).show()
                 }
             }

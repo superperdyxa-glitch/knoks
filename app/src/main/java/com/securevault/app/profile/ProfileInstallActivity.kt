@@ -36,8 +36,21 @@ class ProfileInstallActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val paths: Array<String>? = intent?.getStringArrayExtra(EXTRA_APK_PATHS)
         val label = intent?.getStringExtra(EXTRA_LABEL) ?: getString(R.string.container_install_unknown)
+
+        if (intent?.action == ACTION_REMOVE) {
+            val pkg = intent.getStringExtra(EXTRA_REMOVE_PACKAGE)
+            if (pkg.isNullOrEmpty()) {
+                Log.w(TAG, "remove: no package in intent")
+                finish()
+                return
+            }
+            Toast.makeText(this, getString(R.string.container_remove_started, label), Toast.LENGTH_SHORT).show()
+            remove(pkg, label)
+            return
+        }
+
+        val paths: Array<String>? = intent?.getStringArrayExtra(EXTRA_APK_PATHS)
 
         if (paths.isNullOrEmpty()) {
             Toast.makeText(this, R.string.container_install_no_data, Toast.LENGTH_LONG).show()
@@ -66,6 +79,13 @@ class ProfileInstallActivity : Activity() {
 
     private fun install(paths: Array<String>) {
         val installer = packageManager.packageInstaller
+
+        // Чистка зависших сессий: если прошлая установка прервалась на
+        // подтверждении, её сессия остаётся висеть и может мешать новой.
+        runCatching {
+            installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
+        }.onFailure { Log.w(TAG, "abandon stale sessions failed", it) }
+
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
 
         val sessionId = installer.createSession(params)
@@ -95,10 +115,43 @@ class ProfileInstallActivity : Activity() {
     private fun labelFromIntent(): String =
         intent?.getStringExtra(EXTRA_LABEL) ?: getString(R.string.container_install_unknown)
 
+    /**
+     * Удаляет копию приложения из контейнера.
+     *
+     * Мы — установщик пакета (сами его ставили), поэтому PackageInstaller
+     * разрешает тихое удаление без диалога. Если пакет ставился не нами —
+     * откатываемся на системный диалог удаления.
+     */
+    private fun remove(packageName: String, label: String) {
+        val installer = packageManager.packageInstaller
+        val callback = PendingIntent.getBroadcast(
+            this,
+            packageName.hashCode(),
+            Intent(this, InstallResultReceiver::class.java)
+                .putExtra(InstallResultReceiver.EXTRA_LABEL, label)
+                .putExtra(InstallResultReceiver.EXTRA_REMOVE, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+
+        val result = runCatching { installer.uninstall(packageName, callback.intentSender) }
+        if (result.isFailure) {
+            Log.w(TAG, "silent uninstall failed for $packageName, fallback to system dialog", result.exceptionOrNull())
+            runCatching {
+                startActivity(
+                    Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:$packageName"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }.onFailure { Log.w(TAG, "uninstall fallback failed for $packageName", it) }
+        }
+        finish()
+    }
+
     companion object {
         const val ACTION = "com.securevault.app.action.INSTALL_IN_CONTAINER"
+        const val ACTION_REMOVE = "com.securevault.app.action.REMOVE_IN_CONTAINER"
         const val EXTRA_APK_PATHS = "com.securevault.app.extra.APK_PATHS"
         const val EXTRA_LABEL = "com.securevault.app.extra.LABEL"
+        const val EXTRA_REMOVE_PACKAGE = "com.securevault.app.extra.REMOVE_PACKAGE"
     }
 }
 
@@ -111,7 +164,8 @@ class InstallResultReceiver : BroadcastReceiver() {
 
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        Log.i(TAG, "install result: status=$status detail=$detail pkg=$label")
+        val isRemove = intent.getBooleanExtra(EXTRA_REMOVE, false)
+        Log.i(TAG, "install result: status=$status detail=$detail pkg=$label remove=$isRemove")
 
         // Система требует подтверждения пользователя (STATUS_PENDING_USER_ACTION).
         // Статус приходит НАМ, и запуск диалога подтверждения — наша задача:
@@ -130,13 +184,13 @@ class InstallResultReceiver : BroadcastReceiver() {
             return
         }
 
-        val message = when (status) {
-            PackageInstaller.STATUS_SUCCESS ->
-                context.getString(R.string.container_install_ok, label)
-            PackageInstaller.STATUS_FAILURE_ABORTED ->
-                context.getString(R.string.container_install_cancelled, label)
+        val message = when {
+            status == PackageInstaller.STATUS_SUCCESS ->
+                context.getString(if (isRemove) R.string.container_remove_ok else R.string.container_install_ok, label)
+            status == PackageInstaller.STATUS_FAILURE_ABORTED ->
+                context.getString(if (isRemove) R.string.container_remove_cancelled else R.string.container_install_cancelled, label)
             else ->
-                context.getString(R.string.container_install_error, detail ?: "unknown")
+                context.getString(if (isRemove) R.string.container_remove_error else R.string.container_install_error, detail ?: "unknown")
         }
 
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -144,6 +198,7 @@ class InstallResultReceiver : BroadcastReceiver() {
 
     companion object {
         const val EXTRA_LABEL = "com.securevault.app.extra.LABEL"
+        const val EXTRA_REMOVE = "com.securevault.app.extra.REMOVE"
     }
 }
 

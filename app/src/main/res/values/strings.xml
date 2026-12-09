@@ -89,6 +89,10 @@
     <string name="container_install_error">Ошибка установки: %1$s</string>
     <string name="container_install_cancelled">Установка %1$s отменена</string>
     <string name="container_install_no_data">Не получены данные для установки</string>
+    <string name="container_remove_started">Удаление %1$s из папки…</string>
+    <string name="container_remove_ok">%1$s удалён из папки</string>
+    <string name="container_remove_error">Ошибка удаления: %1$s</string>
+    <string name="container_remove_cancelled">Удаление %1$s отменено</string>
     <string name="container_prepare_hint">Если установка не запускается, откройте «Приватный сейф» один раз внутри контейнера — это разрешит пересылку приложений.</string>
     <string name="container_locked_hint">Контейнер сейчас заблокирован, поэтому приложения в нём не работают и установка не пройдёт. Нажмите «Разблокировать контейнер» выше и повторите.</string>
 

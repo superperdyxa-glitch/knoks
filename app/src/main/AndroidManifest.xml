@@ -108,6 +108,11 @@
                 <action android:name="com.securevault.app.action.INSTALL_IN_CONTAINER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- Удаление копии приложения из контейнера. -->
+            <intent-filter>
+                <action android:name="com.securevault.app.action.REMOVE_IN_CONTAINER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <receiver
