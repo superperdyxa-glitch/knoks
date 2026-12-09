@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Приватный сейф</string>
+    <string name="disguise_name">Калькулятор</string>
+
+    <!-- Экран настройки -->
+    <string name="setup_title">Создание хранилища</string>
+    <string name="setup_subtitle">Придумайте PIN-код. Он понадобится для расшифровки данных — без него доступ невозможен.</string>
+    <string name="setup_pin_hint">PIN-код (минимум 4 цифры)</string>
+    <string name="setup_pin_confirm">Повторите PIN-код</string>
+    <string name="setup_biometric_label">Разблокировать биометрией</string>
+    <string name="setup_create">Создать хранилище</string>
+    <string name="setup_error_pin_short">PIN должен содержать не менее 4 цифр</string>
+    <string name="setup_error_pin_mismatch">PIN-коды не совпадают</string>
+    <string name="setup_error_generic">Не удалось создать хранилище: %1$s</string>
+
+    <!-- Экран блокировки -->
+    <string name="lock_title">Хранилище заблокировано</string>
+    <string name="lock_pin_hint">Введите PIN-код</string>
+    <string name="lock_unlock">Разблокировать</string>
+    <string name="lock_biometric">Биометрия</string>
+    <string name="lock_biometric_title">Вход в хранилище</string>
+    <string name="lock_biometric_subtitle">Приложите палец или используйте блокировку экрана</string>
+    <string name="lock_error_pin">Неверный PIN-код</string>
+    <string name="lock_error_throttled">Слишком много попыток. Подождите %1$d с</string>
+    <string name="lock_error_generic">Не удалось разблокировать: %1$s</string>
+
+    <!-- Главный экран -->
+    <string name="main_title">Приватный сейф</string>
+    <string name="main_status_locked">Статус: заблокировано</string>
+    <string name="main_status_unlocked">Статус: разблокировано</string>
+    <string name="main_card_vault_title">Хранилище файлов</string>
+    <string name="main_card_vault_desc">Импорт, шифрование AES-256-GCM, просмотр и экспорт</string>
+    <string name="main_card_container_title">Защищённая папка</string>
+    <string name="main_card_container_desc">Приложения со вторым аккаунтом и своими данными — за PIN-кодом</string>
+    <string name="main_card_settings_title">Настройки</string>
+    <string name="main_card_settings_desc">Автоблокировка, маскировка иконки, смена PIN</string>
+    <string name="main_locked_warning">Для доступа к функциям разблокируйте хранилище</string>
+
+    <!-- Хранилище -->
+    <string name="vault_title">Хранилище файлов</string>
+    <string name="vault_empty">Хранилище пусто.\nНажмите «+», чтобы импортировать файл.</string>
+    <string name="vault_add">Импортировать файл</string>
+    <string name="vault_action_view">Открыть</string>
+    <string name="vault_action_export">Экспорт</string>
+    <string name="vault_action_delete">Удалить</string>
+    <string name="vault_delete_title">Удалить файл?</string>
+    <string name="vault_delete_message">%1$s будет безвозвратно удалён из хранилища.</string>
+    <string name="vault_import_mode_title">Режим импорта</string>
+    <string name="vault_import_mode_message">«Переместить» удалит оригинал снаружи. «Копировать» оставит незашифрованную копию — это менее безопасно.</string>
+    <string name="vault_import_move">Переместить (безопасно)</string>
+    <string name="vault_import_copy">Копировать</string>
+    <string name="vault_import_success">Импортировано: %1$s</string>
+    <string name="vault_import_moved_warn">Файл зашифрован, но удалить оригинал не удалось: %1$s</string>
+    <string name="vault_import_error">Ошибка импорта: %1$s</string>
+    <string name="vault_export_success">Экспортировано</string>
+    <string name="vault_export_error">Ошибка экспорта: %1$s</string>
+    <string name="vault_size_bytes">%1$s Б</string>
+    <string name="vault_size_kb">%1$s КБ</string>
+    <string name="vault_size_mb">%1$s МБ</string>
+    <string name="vault_size_gb">%1$s ГБ</string>
+    <string name="vault_meta">%1$s · %2$s</string>
+
+    <!-- Контейнер -->
+    <string name="container_title">Контейнер приложений</string>
+    <string name="container_status_none">Рабочий профиль не создан</string>
+    <string name="container_status_active">Рабочий профиль активен</string>
+    <string name="container_status_locked">Рабочий профиль заблокирован</string>
+    <string name="container_create">Создать контейнер</string>
+    <string name="container_lock">Заблокировать контейнер</string>
+    <string name="container_unlock">Разблокировать контейнер</string>
+    <string name="container_send_file">Передать файл в контейнер</string>
+    <string name="container_open_apps">Открыть приложения контейнера</string>
+    <string name="container_explain">Контейнер — это рабочий профиль Android (Profile Owner). Он изолирован на уровне ОС: отдельные UID, отдельное хранилище, отдельные ключи шифрования. Блокировка выгружает профиль и вытесняет ключи из памяти ядра.</string>
+    <string name="container_provision_error">Не удалось запустить создание профиля: %1$s</string>
+    <string name="container_provision_started">Следуйте подсказкам системы</string>
+    <string name="container_not_available">Рабочий профиль недоступен на этом устройстве</string>
+    <string name="container_no_apps">Нет приложений в контейнере</string>
+    <string name="container_send_ok">Файл передан в контейнер</string>
+    <string name="container_send_error">Не удалось передать файл: %1$s</string>
+    <string name="container_apps_error">Не удалось получить список приложений: %1$s</string>
+    <string name="container_quiet_mode_denied">Система не разрешила приложению блокировать профиль. Заблокируйте контейнер вручную: Настройки → Пароли и аккаунты → Рабочий профиль → Приостановить.</string>
+    <string name="container_add_app">Добавить приложение в контейнер</string>
+    <string name="container_pick_app">Выберите приложение</string>
+    <string name="container_no_apps_to_clone">Нет приложений для клонирования</string>
+    <string name="container_install_unknown">приложение</string>
+    <string name="container_install_started">Установка %1$s в контейнер…</string>
+    <string name="container_install_ok">%1$s установлено в контейнер</string>
+    <string name="container_install_error">Ошибка установки: %1$s</string>
+    <string name="container_install_cancelled">Установка %1$s отменена</string>
+    <string name="container_install_no_data">Не получены данные для установки</string>
+    <string name="container_prepare_hint">Если установка не запускается, откройте «Приватный сейф» один раз внутри контейнера — это разрешит пересылку приложений.</string>
+    <string name="container_locked_hint">Контейнер сейчас заблокирован, поэтому приложения в нём не работают и установка не пройдёт. Нажмите «Разблокировать контейнер» выше и повторите.</string>
+
+    <!-- Защищённая папка -->
+    <string name="folder_title">Защищённая папка</string>
+    <string name="folder_empty">Папка пуста.\nНажмите «+», чтобы добавить приложение.</string>
+    <string name="folder_add">Добавить приложение</string>
+    <string name="folder_lock">Запереть папку</string>
+    <string name="folder_locked_toast">Папка заперта</string>
+    <string name="folder_lock_error">Не удалось запереть папку</string>
+    <string name="folder_launch_error">Не удалось открыть приложение</string>
+    <string name="folder_need_container">Остался один шаг: создадим защищённую папку. Приложения внутри будут полностью независимыми от внешних — со своими аккаунтами и перепиской.</string>
+    <string name="folder_create">Создать папку</string>
+    <string name="folder_create_error">Не удалось открыть создание папки</string>
+    <string name="folder_need_permission">Остался один шаг: разрешите приложению устанавливать программы внутрь папки.</string>
+    <string name="folder_grant">Разрешить</string>
+    <string name="folder_permission_error">Не удалось открыть настройки</string>
+    <string name="folder_need_start">Папка приостановлена системой, и разбудить её из приложения нельзя. Включите её в настройках: Настройки → Пароли и аккаунты → Рабочий профиль → включить. Потом вернитесь сюда.</string>
+    <string name="folder_open_settings">Открыть настройки</string>
+    <string name="folder_settings_error">Не удалось открыть настройки</string>
+    <string name="folder_nothing_to_add">Нет приложений для добавления</string>
+    <string name="folder_adding">Добавляем %1$s…</string>
+    <string name="folder_add_error">Не удалось добавить приложение</string>
+    <string name="folder_retry">Готовим папку… Нажмите «+» ещё раз.</string>
+    <string name="folder_remove_title">Убрать из папки?</string>
+    <string name="folder_remove_message">%1$s и все его данные внутри папки будут удалены. То, что стоит снаружи, останется нетронутым.</string>
+    <string name="folder_remove">Убрать</string>
+
+    <!-- Настройки -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_autolock_title">Автоблокировка</string>
+    <string name="settings_autolock_summary">Текущее значение: %1$s</string>
+    <string name="settings_autolock_immediately">Сразу после сворачивания</string>
+    <string name="settings_autolock_15s">Через 15 секунд</string>
+    <string name="settings_autolock_1m">Через 1 минуту</string>
+    <string name="settings_autolock_5m">Через 5 минут</string>
+    <string name="settings_autolock_screen_off">При выключении экрана</string>
+    <string name="settings_disguise_title">Маскировка иконки</string>
+    <string name="settings_disguise_summary">Заменить иконку приложения на «Калькулятор»</string>
+    <string name="settings_disguise_done">Иконка заменена</string>
+    <string name="settings_disguise_reverted">Иконка восстановлена</string>
+    <string name="settings_biometric_title">Биометрия</string>
+    <string name="settings_biometric_summary">Использовать отпечаток / Face Unlock вместо PIN</string>
+    <string name="settings_biometric_unavailable">Биометрия недоступна на этом устройстве</string>
+    <string name="settings_change_pin">Сменить PIN-код</string>
+    <string name="settings_change_pin_done">PIN-код изменён</string>
+    <string name="settings_wipe_title">Удалить хранилище</string>
+    <string name="settings_wipe_summary">Стереть мастер-ключ и все зашифрованные данные</string>
+    <string name="settings_wipe_confirm_title">Удалить хранилище безвозвратно?</string>
+    <string name="settings_wipe_confirm_message">Все зашифрованные файлы и мастер-ключ будут уничтожены. Отменить это будет невозможно.</string>
+    <string name="settings_wipe_done">Хранилище удалено</string>
+
+    <!-- Общее -->
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_apply">Применить</string>
+    <string name="action_back">Назад</string>
+    <string name="action_lock_now">Заблокировать сейчас</string>
+    <string name="error_locked">Хранилище заблокировано</string>
+
+    <!-- Ограничение -->
+    <string name="about_note">Level A: программная репликация принципа. Нет аппаратной привязки к e-fuse и собственного TEE-контейнера. Имена «Knox» и «Secure Folder» не используются.</string>
+</resources>

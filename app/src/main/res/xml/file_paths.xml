@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Расшифрованные копии для внешних просмотрщиков живут только в cache/shared. -->
+<paths>
+    <cache-path name="shared_cache" path="shared/" />
+</paths>

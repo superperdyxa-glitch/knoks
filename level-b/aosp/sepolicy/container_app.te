@@ -1,0 +1,30 @@
+# ContainerOS: домен приложений контейнера (уровень B).
+#
+# Включается из seapp_contexts (см. README.md, вариант B).
+# До включения собственного домена приложения контейнера живут в
+# untrusted_app с per-user MLS-категориями (levelFrom=user) — изоляция
+# между пользователями уже обеспечена.
+
+# Домен и тип данных контейнера.
+type container_app, domain;
+type container_app_data_file, file_type, data_file_type;
+
+# Базовое поведение приложения (по образцу untrusted_app).
+app_domain(container_app)
+net_domain(container_app)
+
+# Данные контейнера: доступ только из своего домена.
+allow container_app container_app_data_file:dir create_dir_perms;
+allow container_app container_app_data_file:file create_file_perms;
+
+# Запрет на данные других пользователей — штатно обеспечивается
+# категориями MLS; явные deny в SELinux не пишутся (default deny).
+# Ниже — только то, что нужно добавить сверх типовой политики:
+
+# Ключи Keystore и замок контейнера (KeyMint/Weaver/Gatekeeper).
+hal_client_domain(container_app, hal_keymint)
+hal_client_domain(container_app, hal_gatekeeper)
+# [сверить] имя домена Weaver в вашей ветке: hal_weaver / hal_weaver_default.
+
+# Инсталляция приложений в контейнер идёт через штатный PackageInstaller;
+# отдельных правил не требуется, действуют ограничения DPC.

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ContainerOS: тип пользователя контейнера (уровень B).
+
+    ПУТЬ В ДЕРЕВЕ AOSP:
+        frameworks/base/core/res/res/xml/config_user_types.xml
+
+    Это НЕ overlay: файл МЕРЖИТСЯ с существующим config_user_types.xml
+    выбранной ветки (он содержит и стандартные типы). Парсер:
+        frameworks/base/services/core/java/com/android/server/pm/UserTypeFactory
+    Документация: source.android.com/docs/devices/admin/custom-user-types
+
+    [сверить] Имена атрибутов сверить с config_user_types.xml вашей ветки:
+    в разных релизах встречается и max-allowed, и maxCount.
+-->
+<user-types>
+
+    <!--
+        Контейнер: profile-тип (как managed profile), max 1 на устройство.
+        Создание из системного приложения:
+            UserManager.createProfileForUser("Container",
+                "com.securevault.os.usertype.profile.CONTAINER",
+                /* flags */ 0, /* parentId */ 0)
+        Для вызова нужны signature-разрешения CREATE_USERS / MANAGE_USERS.
+    -->
+    <profile-type
+        name="com.securevault.os.usertype.profile.CONTAINER"
+        badge="@drawable/badge_managed"
+        max-allowed="1">
+
+        <!--
+            Значения по умолчанию; контейнер-DPC снимает отдельные запреты
+            точечно (см. ARCHITECTURE.md, раздел 2.7).
+        -->
+        <default-restrictions
+            no_factory_reset="true"
+            no_remove_user="true"
+            no_modify_accounts="true"
+            no_install_unknown_sources="true"
+            no_uninstall_apps="true"
+            no_share_location="true"
+            no_debugging_features="true" />
+    </profile-type>
+
+</user-types>
