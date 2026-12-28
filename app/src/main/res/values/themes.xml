@@ -8,6 +8,15 @@
         <item name="colorSecondary">@color/seed_secondary</item>
         <item name="android:statusBarColor">@color/seed_primary</item>
         <item name="android:windowBackground">@color/seed_background</item>
+        <item name="android:windowAnimationStyle">@style/Animation.SecureVault.Activity</item>
+    </style>
+
+    <!-- Переходы между экранами: выезд вправо/влево с проявлением. -->
+    <style name="Animation.SecureVault.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/activity_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/activity_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/activity_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
     </style>
 
     <style name="Widget.SecureVault.Card" parent="Widget.Material3.CardView.Elevated">

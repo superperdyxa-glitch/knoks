@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Монохромный слой для themed icons (Android 13+): белый силуэт. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Корпус с вырезанным кругом (evenOdd) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38,22 L70,22 A16,16 0 0 1 86,38 L86,70 A16,16 0 0 1 70,86 L38,86 A16,16 0 0 1 22,70 L22,38 A16,16 0 0 1 38,22 Z M33,54 A21,21 0 1 0 75,54 A21,21 0 1 0 33,54 Z" />
+
+    <!-- Спицы и ступица -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M41,51.4 L67,51.4 A2.6,2.6 0 0 1 67,56.6 L41,56.6 A2.6,2.6 0 0 1 41,51.4 Z" />
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M41,51.4 L67,51.4 A2.6,2.6 0 0 1 67,56.6 L41,56.6 A2.6,2.6 0 0 1 41,51.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="120">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M41,51.4 L67,51.4 A2.6,2.6 0 0 1 67,56.6 L41,56.6 A2.6,2.6 0 0 1 41,51.4 Z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,54 A6,6 0 1 0 60,54 A6,6 0 1 0 48,54 Z" />
+</vector>

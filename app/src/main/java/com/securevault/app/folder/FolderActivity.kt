@@ -124,6 +124,7 @@ class FolderActivity : AppCompatActivity() {
 
         val apps = manager.listFolderApps()
         adapter.submitList(apps)
+        com.securevault.app.util.Animations.staggerEntrance(binding.grid)
 
         val locked = manager.isLocked
         binding.lockButton.setText(if (locked) R.string.folder_unlock else R.string.folder_lock)

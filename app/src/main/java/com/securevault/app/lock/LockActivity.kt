@@ -86,6 +86,7 @@ class LockActivity : AppCompatActivity() {
                         applyLockoutIfNeeded()
                         if (wipeIfThresholdReached()) return@runOnUiThread
                         binding.pinInput.text = null
+                        com.securevault.app.util.Animations.shake(binding.pinInput)
                         Toast.makeText(this, R.string.lock_error_pin, Toast.LENGTH_SHORT).show()
                         enforceLockout()
                     }

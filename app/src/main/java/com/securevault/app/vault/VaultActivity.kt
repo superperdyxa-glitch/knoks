@@ -101,6 +101,7 @@ class VaultActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 adapter.submitList(items)
+                com.securevault.app.util.Animations.staggerEntrance(binding.recyclerView)
                 binding.emptyView.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
             }
         }
