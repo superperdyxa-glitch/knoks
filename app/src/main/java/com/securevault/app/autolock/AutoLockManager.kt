@@ -32,8 +32,11 @@ class AutoLockManager(private val app: Application) : Application.ActivityLifecy
     private val settings = AppSettings(app)
     private var startedCount = 0
 
+    /** Счётчик «ждём результат извне» (SAF-пикер, файловый менеджер). */
+    private var externalWaitCount = 0
+
     private val lockTask = Runnable {
-        if (startedCount == 0 && VaultSession.isUnlocked) {
+        if (startedCount == 0 && externalWaitCount == 0 && VaultSession.isUnlocked) {
             VaultSession.lock()
             LockBus.fire()
         }
@@ -66,6 +69,21 @@ class AutoLockManager(private val app: Application) : Application.ActivityLifecy
         handler.removeCallbacks(lockTask)
         VaultSession.lock()
         LockBus.fire()
+    }
+
+    /**
+     * Пауза автоблокировки на время внешнего экрана (выбор файла в SAF или
+     * файловом менеджере). Без неё сейф запирается, пока пользователь выбирает
+     * файл, и импорт по возврату падает — мастер-ключ уже обнулён.
+     */
+    fun beginExternalWait() {
+        externalWaitCount++
+        handler.removeCallbacks(lockTask)
+    }
+
+    fun endExternalWait() {
+        externalWaitCount = (externalWaitCount - 1).coerceAtLeast(0)
+        if (startedCount == 0) scheduleLock()
     }
 
     private fun scheduleLock() {

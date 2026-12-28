@@ -26,16 +26,22 @@ class VaultActivity : AppCompatActivity() {
 
     private val openDocument =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            autoLock.endExternalWait()
             if (uri != null) promptImportMode(uri)
         }
 
     private val exportDocument =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            autoLock.endExternalWait()
             val uri = result.data?.data
             if (result.resultCode == RESULT_OK && uri != null) exportPending(uri)
         }
 
     private var pendingExport: VaultItem? = null
+
+    /** Автоблокировка — через Application; на время внешних пикеров ставится пауза. */
+    private val autoLock
+        get() = (application as com.securevault.app.SecureVaultApp).autoLockManager
 
     private val lockedListener = { runOnUiThread { redirectToLock() } }
 
@@ -57,6 +63,9 @@ class VaultActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.addButton.setOnClickListener {
+            // Пауза автоблокировки: выбор файла может занять сколько угодно,
+            // сейф не должен запираться и ронять импорт по возврату.
+            autoLock.beginExternalWait()
             openDocument.launch(arrayOf("*/*"))
         }
 
@@ -113,6 +122,12 @@ class VaultActivity : AppCompatActivity() {
     private fun doImport(mode: VaultRepository.ImportMode) {
         val uri = pendingImport ?: return
         pendingImport = null
+        // Страховка: если сейф всё же заперлся (например, экран выключился),
+        // говорим об этом честно, а не «ошибка импорта».
+        if (!VaultSession.isUnlocked) {
+            Toast.makeText(this, R.string.vault_import_locked, Toast.LENGTH_LONG).show()
+            return
+        }
         executor.execute {
             val result = runCatching { repository.importFrom(uri, mode) }
             runOnUiThread {
@@ -145,6 +160,7 @@ class VaultActivity : AppCompatActivity() {
             type = item.mimeType.ifEmpty { "application/octet-stream" }
             putExtra(Intent.EXTRA_TITLE, item.displayName)
         }
+        autoLock.beginExternalWait()
         exportDocument.launch(intent)
     }
 

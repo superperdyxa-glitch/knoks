@@ -52,6 +52,7 @@
     <string name="vault_import_copy">Копировать</string>
     <string name="vault_import_success">Импортировано: %1$s</string>
     <string name="vault_import_moved_warn">Файл зашифрован, но удалить оригинал не удалось: %1$s</string>
+    <string name="vault_import_locked">Сейф заблокировался, пока выбирался файл. Откройте сейф и повторите добавление.</string>
     <string name="vault_import_error">Ошибка импорта: %1$s</string>
     <string name="vault_export_success">Экспортировано</string>
     <string name="vault_export_error">Ошибка экспорта: %1$s</string>
