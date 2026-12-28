@@ -100,6 +100,7 @@
     <string name="folder_title">Защищённая папка</string>
     <string name="folder_empty">Папка пуста.\nНажмите «+», чтобы добавить приложение.</string>
     <string name="folder_add">Добавить приложение</string>
+    <string name="folder_shortcut_label">Защищённая папка</string>
     <string name="folder_lock">Запереть папку</string>
     <string name="folder_locked_toast">Папка заперта</string>
     <string name="folder_lock_error">Не удалось запереть папку</string>

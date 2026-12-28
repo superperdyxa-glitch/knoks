@@ -18,17 +18,24 @@ object IconMasking {
 
     private const val REAL_ALIAS = "com.securevault.app.LauncherReal"
     private const val DISGUISE_ALIAS = "com.securevault.app.LauncherDisguise"
+    private const val FOLDER_ALIAS = "com.securevault.app.LauncherFolder"
 
     fun apply(context: Context, disguised: Boolean) {
         val pm = context.packageManager
         val real = ComponentName(context.packageName, REAL_ALIAS)
         val fake = ComponentName(context.packageName, DISGUISE_ALIAS)
+        val folder = ComponentName(context.packageName, FOLDER_ALIAS)
 
-        val enable = if (disguised) fake else real
-        val disable = if (disguised) real else fake
-
-        setState(pm, enable, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-        setState(pm, disable, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        if (disguised) {
+            // Ярлык «Защищённая папка» демаскирует приложение — убираем и его.
+            setState(pm, fake, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            setState(pm, real, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+            setState(pm, folder, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        } else {
+            setState(pm, real, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            setState(pm, folder, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+            setState(pm, fake, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+        }
     }
 
     private fun setState(pm: PackageManager, component: ComponentName, state: Int) {

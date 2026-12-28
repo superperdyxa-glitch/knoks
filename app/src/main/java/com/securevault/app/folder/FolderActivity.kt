@@ -1,5 +1,6 @@
 package com.securevault.app.folder
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.View
@@ -9,7 +10,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.securevault.app.R
+import com.securevault.app.crypto.VaultSession
 import com.securevault.app.databinding.ActivityFolderBinding
+import com.securevault.app.lock.LockActivity
 
 /**
  * Экран защищённой папки.
@@ -38,6 +41,15 @@ class FolderActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Папка открывается только через замок (ярлык с рабочего стола
+        // ведёт сюда же, поэтому гейт нужен и здесь).
+        if (!VaultSession.isUnlocked) {
+            startActivity(Intent(this, LockActivity::class.java))
+            finish()
+            return
+        }
+
         binding = ActivityFolderBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

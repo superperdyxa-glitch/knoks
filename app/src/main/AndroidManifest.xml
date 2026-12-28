@@ -56,6 +56,14 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- Прозрачный трамплин для ярлыка «Защищённая папка» на рабочем столе. -->
+        <activity
+            android:name=".folder.FolderShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.SecureVault.Transparent" />
+
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
@@ -87,6 +95,26 @@
             android:label="@string/disguise_name"
             android:roundIcon="@mipmap/ic_disguise"
             android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!--
+            Ярлык «Защищённая папка» на рабочем столе: открывает папку
+            напрямую, мимо хаба (всё равно через замок). Внутри контейнера
+            алиас отключается (см. SecureVaultApp) — чтобы лаунчер рабочего
+            профиля не создавал системную папку рабочих приложений.
+        -->
+        <activity-alias
+            android:name=".LauncherFolder"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/folder_shortcut_label"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".folder.FolderShortcutActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

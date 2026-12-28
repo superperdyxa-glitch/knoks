@@ -28,6 +28,24 @@ class SecureVaultApp : Application() {
                     PackageManager.DONT_KILL_APP
                 )
             }
+        } else {
+            // Внутри контейнера наше приложение не должно иметь launcher-иконок:
+            // лаунчер видит их как рабочие приложения и создаёт на рабочем
+            // столе системную папку рабочего профиля — пользователю это не нужно.
+            // Вход в папку идёт через иконку основного профиля.
+            runCatching {
+                listOf(
+                    "com.securevault.app.LauncherReal",
+                    "com.securevault.app.LauncherDisguise",
+                    "com.securevault.app.LauncherFolder"
+                ).forEach { alias ->
+                    packageManager.setComponentEnabledSetting(
+                        ComponentName(this, alias),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    )
+                }
+            }
         }
     }
 }
