@@ -14,6 +14,7 @@ import com.securevault.app.crypto.VaultSession
 import com.securevault.app.databinding.ActivitySettingsBinding
 import com.securevault.app.lock.SetupActivity
 import com.securevault.app.util.AppSettings
+import com.securevault.app.util.Support
 import com.securevault.app.vault.VaultRepository
 
 class SettingsActivity : AppCompatActivity() {
@@ -125,6 +126,7 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.backupExportButton.setOnClickListener { promptBackupPin(export = true) }
         binding.backupImportButton.setOnClickListener { promptBackupPin(export = false) }
+        binding.supportButton.setOnClickListener { showSupport() }
 
         binding.changePinButton.setOnClickListener { changePin() }
         binding.wipeButton.setOnClickListener { confirmWipe() }
@@ -195,6 +197,50 @@ class SettingsActivity : AppCompatActivity() {
                     backupImportLauncher.launch(arrayOf("*/*"))
                 }
             }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    // ------------------------------------------------------------- support
+
+    private fun showSupport() {
+        if (!Support.hasAny) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.settings_support)
+                .setMessage(R.string.support_message_empty)
+                .setPositiveButton(R.string.action_apply, null)
+                .show()
+            return
+        }
+
+        val options = ArrayList<Pair<String, () -> Unit>>()
+        if (Support.hasCard) {
+            val shown = if (Support.CARD_HOLDER.isNotBlank()) {
+                getString(R.string.support_copy_card, "${Support.CARD_NUMBER} (${Support.CARD_HOLDER})")
+            } else {
+                getString(R.string.support_copy_card, Support.CARD_NUMBER)
+            }
+            options.add(shown to {
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("card", Support.CARD_NUMBER))
+                Toast.makeText(this, R.string.support_copied, Toast.LENGTH_SHORT).show()
+            })
+        }
+        if (Support.hasLink) {
+            options.add(getString(R.string.support_open_link) to {
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Support.DONATION_URL)))
+                }.onFailure {
+                    Toast.makeText(this, it.message ?: "error", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_support)
+            .setMessage(R.string.support_message)
+            .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
