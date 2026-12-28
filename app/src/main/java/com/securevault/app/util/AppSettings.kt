@@ -38,6 +38,15 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_WIPE_ON_FAILS, false)
         set(value) = prefs.edit().putBoolean(KEY_WIPE_ON_FAILS, value).apply()
 
+    /**
+     * Прятать приложения папки, когда сейф заперт («автосон»: фон и
+     * уведомления контейнера останавливаются). Открывается обратно
+     * автоматически при входе в папку.
+     */
+    var sleepFolderOnLock: Boolean
+        get() = prefs.getBoolean(KEY_SLEEP_FOLDER, true)
+        set(value) = prefs.edit().putBoolean(KEY_SLEEP_FOLDER, value).apply()
+
     /** Через сколько миллисекунд после сворачивания блокировать. */
     fun autoLockDelayMs(): Long = when (autoLockMode) {
         AUTO_LOCK_IMMEDIATELY -> 0L
@@ -56,6 +65,7 @@ class AppSettings(context: Context) {
         private const val KEY_FAILS = "fails"
         private const val KEY_LOCKOUT_UNTIL = "lockout_until"
         private const val KEY_WIPE_ON_FAILS = "wipe_on_fails"
+        private const val KEY_SLEEP_FOLDER = "sleep_folder"
 
         const val AUTO_LOCK_IMMEDIATELY = 0
         const val AUTO_LOCK_15_SECONDS = 1

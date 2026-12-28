@@ -10,13 +10,22 @@ import com.securevault.app.crypto.VaultCrypto
 import com.securevault.app.crypto.VaultSession
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
+import java.io.SequenceInputStream
+import java.util.Collections
 import java.util.UUID
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 /**
  * Репозиторий шифрованного хранилища.
@@ -141,6 +150,197 @@ class VaultRepository(private val context: Context) {
         secureDelete(indexFile)
         secureDelete(indexTmp)
         clearCache()
+    }
+
+    // ---------------------------------------------------------------- backup
+
+    /**
+     * Шифрованный архив всего сейфа — перенос на другой телефон и защита
+     * от потери данных (удаление приложения и т.п.).
+     *
+     * Формат файла: `"SVBK" | salt(16) | iterations(4) | AEAD-поток VaultCrypto`.
+     * Внутри AEAD: `count(4)`, далее для каждого файла:
+     * `nameLen(2)|name|MIME|size(8)|addedAt(8)|blobLen(8)|blob`.
+     *
+     * Ключ архива — PBKDF2-HMAC-SHA256 от PIN, заданного при экспорте;
+     * PIN архива независим от PIN сейфа. Подделка/усечение ловятся AEAD.
+     */
+    fun exportBackup(out: OutputStream, archivePin: String) {
+        val items = readIndex()
+        val salt = VaultCrypto.randomBytes(BACKUP_SALT_LEN)
+        out.write(BACKUP_MAGIC)
+        out.write(salt)
+        backupWriteInt(out, BACKUP_ITERATIONS)
+
+        val kek = backupKek(archivePin, salt, BACKUP_ITERATIONS)
+        VaultCrypto.encryptStream(backupPayload(items), out, kek, BACKUP_FILE_ID)
+    }
+
+    /**
+     * Импортирует архив, созданный [exportBackup], в текущий сейф.
+     * Файлы перешифровываются мастер-ключом этого устройства.
+     * Возвращает количество импортированных файлов.
+     */
+    fun importBackup(input: InputStream, archivePin: String): Int {
+        if (!vaultDir.exists()) vaultDir.mkdirs()
+
+        val magic = ByteArray(BACKUP_MAGIC.size)
+        backupReadExact(input, magic)
+        if (!magic.contentEquals(BACKUP_MAGIC)) throw IOException("Это не архив «Приватного сейфа»")
+        val salt = ByteArray(BACKUP_SALT_LEN)
+        backupReadExact(input, salt)
+        val iterations = backupReadInt(input)
+        if (iterations <= 0 || iterations > 5_000_000) throw IOException("Повреждённый архив")
+
+        val kek = backupKek(archivePin, salt, iterations)
+
+        // Расшифровка — во временный файл: содержимое файлов не держим в памяти.
+        val tmp = File(context.cacheDir, "backup_import.tmp")
+        try {
+            input.use { src ->
+                FileOutputStream(tmp).use { dst -> VaultCrypto.decryptStream(src, dst, kek) }
+            }
+
+            val items = readIndex().toMutableList()
+            var count = 0
+            DataInputStream(BufferedInputStream(FileInputStream(tmp))).use { data ->
+                val total = backupReadInt(data)
+                if (total <= 0 || total > 100_000) throw IOException("Повреждённый архив")
+                repeat(total) {
+                    val name = backupReadString(data)
+                    val mime = backupReadString(data)
+                    val size = data.readLong()
+                    val addedAt = data.readLong()
+                    val blobLen = data.readLong()
+                    if (blobLen < 0) throw IOException("Повреждённый архив")
+
+                    val id = UUID.randomUUID().toString()
+                    val blob = File(vaultDir, "$id.sv")
+                    FileOutputStream(blob).use { out ->
+                        VaultCrypto.encryptStream(
+                            BoundedInputStream(data, blobLen),
+                            out,
+                            VaultSession.masterSecretKey(),
+                            uuidBytes(id)
+                        )
+                    }
+                    items.add(
+                        VaultItem(
+                            id = id,
+                            displayName = name.ifEmpty { "file_${count + 1}" },
+                            mimeType = mime.ifEmpty { "application/octet-stream" },
+                            sizeBytes = size,
+                            addedAt = addedAt,
+                            blobName = blob.name
+                        )
+                    )
+                    count++
+                }
+            }
+            writeIndex(items)
+            return count
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private fun backupPayload(items: List<VaultItem>): InputStream {
+        val streams = ArrayList<InputStream>(items.size * 2 + 1)
+        streams.add(ByteArrayInputStream(backupIntBytes(items.size)))
+        for (item in items) {
+            streams.add(ByteArrayInputStream(backupItemMeta(item)))
+            streams.add(FileInputStream(File(vaultDir, item.blobName)))
+        }
+        return SequenceInputStream(Collections.enumeration(streams))
+    }
+
+    private fun backupItemMeta(item: VaultItem): ByteArray {
+        val name = item.displayName.toByteArray(Charsets.UTF_8).copyAtMost(0xFFFF)
+        val mime = item.mimeType.toByteArray(Charsets.UTF_8).copyAtMost(0xFFFF)
+        val meta = ByteArrayOutputStream()
+        backupWriteShort(meta, name.size)
+        meta.write(name)
+        backupWriteShort(meta, mime.size)
+        meta.write(mime)
+        backupWriteLong(meta, item.sizeBytes)
+        backupWriteLong(meta, item.addedAt)
+        backupWriteLong(meta, File(vaultDir, item.blobName).length())
+        return meta.toByteArray()
+    }
+
+    private fun backupKek(pin: String, salt: ByteArray, iterations: Int): SecretKey {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, VaultCrypto.KEY_LEN * 8)
+        val encoded = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(spec).encoded
+        spec.clearPassword()
+        return VaultCrypto.secretKeyFrom(encoded)
+    }
+
+    private fun ByteArray.copyAtMost(max: Int): ByteArray =
+        if (size <= max) this else copyOf(max)
+
+    private fun backupWriteInt(out: OutputStream, v: Int) {
+        out.write((v ushr 24) and 0xFF); out.write((v ushr 16) and 0xFF)
+        out.write((v ushr 8) and 0xFF); out.write(v and 0xFF)
+    }
+
+    private fun backupWriteShort(out: OutputStream, v: Int) {
+        out.write((v ushr 8) and 0xFF); out.write(v and 0xFF)
+    }
+
+    private fun backupWriteLong(out: OutputStream, v: Long) {
+        for (i in 7 downTo 0) out.write(((v ushr (8 * i)) and 0xFF).toInt())
+    }
+
+    private fun backupIntBytes(v: Int): ByteArray {
+        val out = ByteArrayOutputStream(4)
+        backupWriteInt(out, v)
+        return out.toByteArray()
+    }
+
+    private fun backupReadInt(input: InputStream): Int {
+        val b = ByteArray(4)
+        backupReadExact(input, b)
+        return ((b[0].toInt() and 0xFF) shl 24) or ((b[1].toInt() and 0xFF) shl 16) or
+            ((b[2].toInt() and 0xFF) shl 8) or (b[3].toInt() and 0xFF)
+    }
+
+    private fun backupReadExact(input: InputStream, buffer: ByteArray) {
+        var off = 0
+        while (off < buffer.size) {
+            val n = input.read(buffer, off, buffer.size - off)
+            if (n < 0) throw IOException("Архив оборван")
+            off += n
+        }
+    }
+
+    private fun backupReadString(data: DataInputStream): String {
+        val hi = data.read(); val lo = data.read()
+        if (lo < 0) throw IOException("Архив оборван")
+        val len = ((hi and 0xFF) shl 8) or (lo and 0xFF)
+        val bytes = ByteArray(len)
+        backupReadExact(data, bytes)
+        return String(bytes, Charsets.UTF_8)
+    }
+
+    /** Читает не более [remaining] байт из потока данных архива. */
+    private class BoundedInputStream(
+        private val source: InputStream,
+        private var remaining: Long
+    ) : InputStream() {
+        override fun read(): Int {
+            if (remaining <= 0) return -1
+            val b = source.read()
+            if (b >= 0) remaining--
+            return b
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (remaining <= 0) return -1
+            val n = source.read(b, off, minOf(len.toLong(), remaining).toInt())
+            if (n > 0) remaining -= n
+            return n
+        }
     }
 
     // ----------------------------------------------------------------- index
@@ -279,6 +479,12 @@ class VaultRepository(private val context: Context) {
     }
 
     companion object {
+        /** Формат архива сейфа (см. exportBackup). */
+        private val BACKUP_MAGIC = "SVBK".toByteArray()
+        private val BACKUP_FILE_ID = "SVBKBACKUPFILEID".toByteArray()
+        private const val BACKUP_SALT_LEN = 16
+        private const val BACKUP_ITERATIONS = 200_000
+
         fun guessExtension(mime: String): String =
             MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin"
     }

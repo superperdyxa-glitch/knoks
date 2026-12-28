@@ -20,6 +20,10 @@ Samsung Knox / Secure Folder для **нерутированных** Android-т�
 
 ## 2. Текущее состояние
 
+**Срез проекта: v0.6.0 (2026-12-28).** Актуальный журнал — `SecureVault/CHANGELOG.md`.
+Сборка и релизы: GitHub `superperdyxa-glitch/knoks` (Actions собирает тесты+APK,
+релизы с debug+release APK — обновление с телефона без ПК).
+
 **Что работает:**
 - Замок приложения: PIN (PBKDF2, 200 000 итераций) + биометрия/блокировка экрана
   (ключ `AndroidKeyStore` с `setUserAuthenticationRequired`). Два независимых

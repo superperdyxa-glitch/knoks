@@ -124,7 +124,15 @@ class FolderActivity : AppCompatActivity() {
 
         val apps = manager.listFolderApps()
         adapter.submitList(apps)
-        binding.emptyView.visibility = if (apps.isEmpty()) View.VISIBLE else View.GONE
+
+        val locked = manager.isLocked
+        binding.lockButton.setText(if (locked) R.string.folder_unlock else R.string.folder_lock)
+        if (apps.isEmpty()) {
+            binding.emptyView.visibility = View.VISIBLE
+            binding.emptyView.setText(if (locked) R.string.folder_locked_empty else R.string.folder_empty)
+        } else {
+            binding.emptyView.visibility = View.GONE
+        }
     }
 
     // ------------------------------------------------------------- действия
@@ -196,6 +204,16 @@ class FolderActivity : AppCompatActivity() {
     }
 
     private fun lockFolder() {
+        // Кнопка — переключатель: заперта → разблокировать, иначе → запереть.
+        if (manager.isLocked) {
+            if (manager.setLocked(false)) {
+                Toast.makeText(this, R.string.folder_unlocked_toast, Toast.LENGTH_SHORT).show()
+                render()
+            } else {
+                Toast.makeText(this, R.string.folder_lock_error, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (manager.setLocked(true)) {
             Toast.makeText(this, R.string.folder_locked_toast, Toast.LENGTH_SHORT).show()
             finish()

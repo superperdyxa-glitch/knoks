@@ -103,6 +103,9 @@
     <string name="folder_add">Добавить приложение</string>
     <string name="folder_shortcut_label">Защищённая папка</string>
     <string name="folder_lock">Запереть папку</string>
+    <string name="folder_unlock">Разблокировать</string>
+    <string name="folder_locked_empty">Папка заперта — приложения скрыты и не работают.\nНажмите «Разблокировать» или «+».</string>
+    <string name="folder_unlocked_toast">Папка разблокирована</string>
     <string name="folder_locked_toast">Папка заперта</string>
     <string name="folder_lock_error">Не удалось запереть папку</string>
     <string name="folder_launch_error">Не удалось открыть приложение</string>
@@ -145,6 +148,16 @@
     <string name="settings_wipe_lock_title">Стирать данные после 10 неудачных попыток</string>
     <string name="settings_wipe_lock_summary">Последний рубеж против брутфорса: после 10 неудачных вводов PIN хранилище и ключи будут уничтожены безвозвратно. По умолчанию выключено.</string>
     <string name="lock_wipe_triggered">Слишком много неудачных попыток — хранилище стёрто</string>
+    <string name="settings_sleep_folder_title">Прятать приложения папки, когда сейф заперт</string>
+    <string name="settings_sleep_folder_summary">Автосон: при блокировке сейфа приложения папки скрываются, их фон и уведомления останавливаются. Входят обратно автоматически при открытии папки.</string>
+    <string name="settings_backup_export">Экспорт сейфа в файл</string>
+    <string name="settings_backup_import">Импорт сейфа из файла</string>
+    <string name="backup_pin_export_message">Придумайте PIN для архива — он понадобится при импорте на другом телефоне. Можно использовать тот же, что и у сейфа.</string>
+    <string name="backup_pin_import_message">Введите PIN архива, который задали при экспорте.</string>
+    <string name="backup_pin_hint">PIN архива</string>
+    <string name="backup_export_ok">Архив сохранён</string>
+    <string name="backup_import_ok">Импортировано файлов: %1$d</string>
+    <string name="backup_error">Ошибка архива: %1$s</string>
     <string name="settings_wipe_summary">Стереть мастер-ключ и все зашифрованные данные</string>
     <string name="settings_wipe_confirm_title">Удалить хранилище безвозвратно?</string>
     <string name="settings_wipe_confirm_message">Все зашифрованные файлы и мастер-ключ будут уничтожены. Отменить это будет невозможно.</string>

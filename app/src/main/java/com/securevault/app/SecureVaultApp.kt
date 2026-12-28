@@ -4,8 +4,10 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import com.securevault.app.autolock.AutoLockManager
+import com.securevault.app.autolock.LockBus
 import com.securevault.app.profile.AppCloner
 import com.securevault.app.profile.ProfileInstallActivity
+import com.securevault.app.util.AppSettings
 
 class SecureVaultApp : Application() {
 
@@ -16,6 +18,15 @@ class SecureVaultApp : Application() {
         super.onCreate()
         autoLockManager = AutoLockManager(this)
         autoLockManager.install()
+
+        // «Автосон» папки: когда сейф запирается, приложения контейнера
+        // прячутся — их фон и уведомления останавливаются. Открываются
+        // обратно автоматически при входе в папку (FolderManager.ensureUnlocked).
+        LockBus.addListener {
+            if (AppSettings(this).sleepFolderOnLock) {
+                runCatching { com.securevault.app.folder.FolderManager(this).setLocked(true) }
+            }
+        }
 
         // В основном профиле отключаем приёмник установки: межпрофильный
         // неявный intent должен разрешаться ТОЛЬКО в рабочий профиль,
