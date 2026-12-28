@@ -2,6 +2,7 @@ package com.securevault.app.lock
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import android.os.CountDownTimer
 import android.view.View
 import android.widget.Toast
@@ -40,6 +41,9 @@ class LockActivity : AppCompatActivity() {
 
         binding = ActivityLockBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Защита от скриншотов и съёмки экрана (FLAG_SECURE).
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         binding.biometricButton.visibility =
             if (keyStore.hasBiometricProtector && settings.useBiometric) View.VISIBLE else View.GONE

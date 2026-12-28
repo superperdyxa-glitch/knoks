@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,8 +13,26 @@ android {
         applicationId = "com.securevault.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+    }
+
+    // Release-ключ хранится ВНЕ репозитория:
+    //   ~/.android/securevault-release.keystore
+    //   ~/.android/securevault-release.pass.txt
+    // Без этих файлов релиз собирается без подписи (CI без секретов).
+    signingConfigs {
+        create("release") {
+            val home = System.getProperty("user.home")
+            val ks = File(home, ".android/securevault-release.keystore")
+            val passFile = File(home, ".android/securevault-release.pass.txt")
+            if (ks.exists() && passFile.exists()) {
+                storeFile = ks
+                storePassword = passFile.readText().trim()
+                keyAlias = "securevault"
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -23,6 +43,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
         debug {
             isMinifyEnabled = false

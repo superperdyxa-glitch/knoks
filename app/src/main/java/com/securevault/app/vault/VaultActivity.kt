@@ -3,6 +3,7 @@ package com.securevault.app.vault
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +43,9 @@ class VaultActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityVaultBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Защита от скриншотов и съёмки экрана (FLAG_SECURE).
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         repository = VaultRepository(this)
         adapter = VaultAdapter(

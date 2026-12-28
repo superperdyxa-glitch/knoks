@@ -1,6 +1,7 @@
 package com.securevault.app.folder
 
 import android.os.Bundle
+import android.view.WindowManager
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +40,9 @@ class FolderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityFolderBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Защита от скриншотов и съёмки экрана (FLAG_SECURE).
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
         manager = FolderManager(this)
         adapter = FolderAppAdapter(
