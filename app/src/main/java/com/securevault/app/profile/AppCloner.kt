@@ -117,6 +117,23 @@ object AppCloner {
     }
 
     /**
+     * Посылает контейнеру операцию (заморозка/разморозка) — работает только
+     * если intent разрешается межпрофильно (см. registerCrossProfileFilters).
+     */
+    fun sendContainerOp(context: Context, action: String): Boolean {
+        val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Log.i(TAG, "sendContainerOp: action=$action")
+        return runCatching {
+            context.startActivity(intent)
+            Log.i(TAG, "sendContainerOp: startActivity ok for $action")
+            true
+        }.getOrElse {
+            Log.w(TAG, "sendContainerOp FAILED for $action", it)
+            false
+        }
+    }
+
+    /**
      * Регистрирует межпрофильные фильтры. Вызывается из [AdminReceiver]
      * при создании контейнера и из MainActivity при запуске внутри контейнера —
      * второе нужно для профилей, созданных до появления этой функции.
@@ -136,6 +153,8 @@ object AppCloner {
             val installFilter = IntentFilter().apply {
                 addAction(ProfileInstallActivity.ACTION)
                 addAction(ProfileInstallActivity.ACTION_REMOVE)
+                addAction(FreezeActivity.ACTION_FREEZE)
+                addAction(FreezeActivity.ACTION_UNFREEZE)
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(

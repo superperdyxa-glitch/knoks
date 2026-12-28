@@ -141,6 +141,9 @@
     <string name="settings_change_pin">Сменить PIN-код</string>
     <string name="settings_change_pin_done">PIN-код изменён</string>
     <string name="settings_wipe_title">Удалить хранилище</string>
+    <string name="settings_wipe_lock_title">Стирать данные после 10 неудачных попыток</string>
+    <string name="settings_wipe_lock_summary">Последний рубеж против брутфорса: после 10 неудачных вводов PIN хранилище и ключи будут уничтожены безвозвратно. По умолчанию выключено.</string>
+    <string name="lock_wipe_triggered">Слишком много неудачных попыток — хранилище стёрто</string>
     <string name="settings_wipe_summary">Стереть мастер-ключ и все зашифрованные данные</string>
     <string name="settings_wipe_confirm_title">Удалить хранилище безвозвратно?</string>
     <string name="settings_wipe_confirm_message">Все зашифрованные файлы и мастер-ключ будут уничтожены. Отменить это будет невозможно.</string>

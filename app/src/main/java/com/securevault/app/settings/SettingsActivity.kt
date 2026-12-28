@@ -59,6 +59,11 @@ class SettingsActivity : AppCompatActivity() {
             if (!checked) keyStore.removeBiometricProtector()
         }
 
+        binding.wipeLockSwitch.isChecked = settings.wipeOnFailures
+        binding.wipeLockSwitch.setOnCheckedChangeListener { _, checked ->
+            settings.wipeOnFailures = checked
+        }
+
         binding.changePinButton.setOnClickListener { changePin() }
         binding.wipeButton.setOnClickListener { confirmWipe() }
 

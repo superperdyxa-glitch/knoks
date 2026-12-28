@@ -105,6 +105,9 @@ class VaultRepository(private val context: Context) {
 
         val shared = File(context.cacheDir, "shared")
         if (!shared.exists()) shared.mkdirs()
+        // Прошлые расшифровки удаляются ДО выдачи новой: открытый текст
+        // живёт только на время просмотра (см. «Известные ограничения»).
+        shared.listFiles()?.forEach { it.delete() }
         val out = File(shared, sanitize(item.displayName).ifEmpty { item.id })
 
         source.inputStream().use { input ->

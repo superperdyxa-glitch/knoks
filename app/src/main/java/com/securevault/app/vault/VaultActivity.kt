@@ -74,6 +74,9 @@ class VaultActivity : AppCompatActivity() {
             redirectToLock()
             return
         }
+        // Возвращение из просмотрщика: временные расшифровки в cache/shared
+        // больше не нужны — открытый текст живёт только на время просмотра.
+        repository.clearCache()
         refresh()
     }
 

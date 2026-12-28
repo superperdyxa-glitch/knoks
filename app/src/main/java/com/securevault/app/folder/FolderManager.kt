@@ -14,6 +14,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import com.securevault.app.profile.AppCloner
+import com.securevault.app.profile.FreezeActivity
 import com.securevault.app.profile.InstalledApp
 
 /**
@@ -62,27 +63,47 @@ class FolderManager(private val context: Context) {
 
     /** Закрыта ли папка сейчас. */
     val isLocked: Boolean
-        get() = profileHandle?.let {
+        get() = frozenLocked || (profileHandle?.let {
             runCatching { userManager.isQuietModeEnabled(it) }.getOrDefault(true)
-        } ?: true
+        } ?: true)
+
+    /** Заперта ли папка заморозкой (fallback, когда quiet mode не работает). */
+    private var frozenLocked: Boolean
+        get() = prefs.getBoolean("frozen_locked", false)
+        set(value) = prefs.edit().putBoolean("frozen_locked", value).apply()
 
     // --------------------------------------------------------------- замок
 
     /**
-     * Закрыть/открыть папку. Возвращает false, если прошивка не дала права
-     * управлять паузой — тогда это делает пользователь в настройках.
+     * Закрыть/открыть папку. Сначала пробуем quiet mode (штатный механизм,
+     * вытесняет CE-ключи ядром). Если прошивка его не выполняет (TECNO и др.) —
+     * замораживаем/размораживаем приложения контейнера через DPC.
      */
     fun setLocked(locked: Boolean): Boolean {
         val handle = profileHandle ?: return false
-        return runCatching {
+        val quietOk = runCatching {
             userManager.requestQuietModeEnabled(locked, handle)
             // Прошивка может принять вызов, но не выполнить его — проверяем факт.
             userManager.isQuietModeEnabled(handle) == locked
         }.getOrDefault(false)
+        if (quietOk) {
+            frozenLocked = false
+            return true
+        }
+
+        // Fallback: заморозка. Та же семантика «замка скрытием» — приложения
+        // исчезают из лаунчера и не запускаются, данные остаются на месте.
+        val op = if (locked) FreezeActivity.ACTION_FREEZE else FreezeActivity.ACTION_UNFREEZE
+        val ok = AppCloner.sendContainerOp(context, op)
+        if (ok) frozenLocked = locked
+        return ok
     }
 
     /** Пробудить папку. false — не вышло, нужен пользователь. */
-    fun ensureUnlocked(): Boolean = isRunning()
+    fun ensureUnlocked(): Boolean {
+        if (frozenLocked) setLocked(false)
+        return isRunning()
+    }
 
     /** Куда отправить пользователя, если папку надо включить руками. */
     fun profileSettingsIntent(): Intent =

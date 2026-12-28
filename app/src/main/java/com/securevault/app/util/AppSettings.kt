@@ -30,6 +30,14 @@ class AppSettings(context: Context) {
         get() = prefs.getLong(KEY_LOCKOUT_UNTIL, 0L)
         set(value) = prefs.edit().putLong(KEY_LOCKOUT_UNTIL, value).apply()
 
+    /**
+     * Стирать хранилище после [WIPE_ON_FAILS_THRESHOLD] неудачных попыток
+     * разблокировки. Последний рубеж против брутфорса PIN; по умолчанию выкл.
+     */
+    var wipeOnFailures: Boolean
+        get() = prefs.getBoolean(KEY_WIPE_ON_FAILS, false)
+        set(value) = prefs.edit().putBoolean(KEY_WIPE_ON_FAILS, value).apply()
+
     /** Через сколько миллисекунд после сворачивания блокировать. */
     fun autoLockDelayMs(): Long = when (autoLockMode) {
         AUTO_LOCK_IMMEDIATELY -> 0L
@@ -47,6 +55,7 @@ class AppSettings(context: Context) {
         private const val KEY_DISGUISE = "disguise"
         private const val KEY_FAILS = "fails"
         private const val KEY_LOCKOUT_UNTIL = "lockout_until"
+        private const val KEY_WIPE_ON_FAILS = "wipe_on_fails"
 
         const val AUTO_LOCK_IMMEDIATELY = 0
         const val AUTO_LOCK_15_SECONDS = 1
@@ -56,5 +65,8 @@ class AppSettings(context: Context) {
 
         const val MAX_FREE_ATTEMPTS = 5
         const val BASE_LOCKOUT_MS = 30_000L
+
+        /** Порог автоуничтожения при включённом wipeOnFailures. */
+        const val WIPE_ON_FAILS_THRESHOLD = 10
     }
 }

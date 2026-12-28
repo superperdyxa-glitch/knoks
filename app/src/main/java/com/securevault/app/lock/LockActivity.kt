@@ -14,6 +14,7 @@ import com.securevault.app.crypto.VaultSession
 import com.securevault.app.databinding.ActivityLockBinding
 import com.securevault.app.util.AppSettings
 import com.securevault.app.util.Biometrics
+import com.securevault.app.vault.VaultRepository
 import java.util.concurrent.Executors
 
 /**
@@ -83,6 +84,7 @@ class LockActivity : AppCompatActivity() {
                     .onFailure {
                         settings.failedAttempts = settings.failedAttempts + 1
                         applyLockoutIfNeeded()
+                        if (wipeIfThresholdReached()) return@runOnUiThread
                         binding.pinInput.text = null
                         Toast.makeText(this, R.string.lock_error_pin, Toast.LENGTH_SHORT).show()
                         enforceLockout()
@@ -116,6 +118,7 @@ class LockActivity : AppCompatActivity() {
                             .onFailure {
                                 settings.failedAttempts = settings.failedAttempts + 1
                                 applyLockoutIfNeeded()
+                                if (wipeIfThresholdReached()) return@runOnUiThread
                                 Toast.makeText(this@LockActivity, R.string.lock_error_pin, Toast.LENGTH_SHORT).show()
                             }
                     }
@@ -151,6 +154,21 @@ class LockActivity : AppCompatActivity() {
         settings.failedAttempts = 0
         settings.lockoutUntil = 0L
         finish()
+    }
+
+    /**
+     * Последний рубеж против брутфорса: при включённой опции после
+     * [AppSettings.WIPE_ON_FAILS_THRESHOLD] неудач хранилище и ключи
+     * уничтожаются. Возвращает true, если срабатывание произошло.
+     */
+    private fun wipeIfThresholdReached(): Boolean {
+        if (!settings.wipeOnFailures) return false
+        if (settings.failedAttempts < AppSettings.WIPE_ON_FAILS_THRESHOLD) return false
+        runCatching { VaultRepository(this).wipeAll() }
+        keyStore.wipe()
+        Toast.makeText(this, R.string.lock_wipe_triggered, Toast.LENGTH_LONG).show()
+        finish()
+        return true
     }
 
     private fun applyLockoutIfNeeded() {

@@ -64,6 +64,24 @@
             android:noHistory="true"
             android:theme="@style/Theme.SecureVault.Transparent" />
 
+        <!--
+            Заморозка/разморозка приложений контейнера (замок папки, когда
+            прошивка не выполняет quiet mode). Запускается ТОЛЬКО из основного
+            профиля межпрофильным intent'ом.
+        -->
+        <activity
+            android:name=".profile.FreezeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.SecureVault.Transparent">
+            <intent-filter>
+                <action android:name="com.securevault.app.action.FREEZE_CONTAINER" />
+                <action android:name="com.securevault.app.action.UNFREEZE_CONTAINER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
