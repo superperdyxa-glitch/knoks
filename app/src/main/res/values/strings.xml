@@ -182,6 +182,7 @@
     <string name="widget_lock_label">Заблокировать</string>
     <string name="widget_locked">Сейф заблокирован</string>
     <string name="widget_desc">Быстрая блокировка сейфа и папки</string>
+    <string name="vault_note_hint_list">Заметки и файлы — в одном списке; заметку открывает кнопка просмотра (глаз).</string>
     <string name="settings_wipe_summary">Стереть мастер-ключ и все зашифрованные данные</string>
     <string name="settings_wipe_confirm_title">Удалить хранилище безвозвратно?</string>
     <string name="settings_wipe_confirm_message">Все зашифрованные файлы и мастер-ключ будут уничтожены. Отменить это будет невозможно.</string>
