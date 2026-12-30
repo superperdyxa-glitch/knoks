@@ -79,8 +79,17 @@
                 <action android:name="com.securevault.app.action.FREEZE_CONTAINER" />
                 <action android:name="com.securevault.app.action.UNFREEZE_CONTAINER" />
                 <action android:name="com.securevault.app.action.LAUNCH_APP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!--
+                Передача файла — отдельный фильтр: intent с data-URI
+                матчится только с фильтром, объявившим типы <data>.
+                Смешивать с actions без data нельзя — сломается их матчинг.
+            -->
+            <intent-filter>
                 <action android:name="com.securevault.app.action.SAVE_URI_TO_CONTAINER" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

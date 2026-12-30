@@ -199,12 +199,24 @@ object AppCloner {
                 addAction(FreezeActivity.ACTION_FREEZE)
                 addAction(FreezeActivity.ACTION_UNFREEZE)
                 addAction(FreezeActivity.ACTION_LAUNCH_APP)
-                addAction(FreezeActivity.ACTION_SAVE_URI)
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(
                 admin,
                 installFilter,
+                android.app.admin.DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED or
+                    android.app.admin.DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
+            )
+
+            // Передача файла: отдельный фильтр с типами данных — intent с
+            // data-URI не матчится с фильтром без <data>/<dataType>.
+            val fileFilter = IntentFilter(FreezeActivity.ACTION_SAVE_URI).apply {
+                addDataType("*/*")
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                fileFilter,
                 android.app.admin.DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED or
                     android.app.admin.DevicePolicyManager.FLAG_MANAGED_CAN_ACCESS_PARENT
             )
