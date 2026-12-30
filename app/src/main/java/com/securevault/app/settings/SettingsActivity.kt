@@ -127,11 +127,12 @@ class SettingsActivity : AppCompatActivity() {
         binding.backupExportButton.setOnClickListener { promptBackupPin(export = true) }
         binding.backupImportButton.setOnClickListener { promptBackupPin(export = false) }
         binding.supportButton.setOnClickListener { showSupport() }
+        binding.recoveryButton.setOnClickListener { createRecovery() }
 
         com.securevault.app.util.Animations.staggerChildren(binding.contentView)
         com.securevault.app.util.Animations.pressFeedback(
             binding.autolockCard, binding.changePinButton, binding.backupExportButton,
-            binding.backupImportButton, binding.supportButton, binding.wipeButton
+            binding.backupImportButton, binding.supportButton, binding.wipeButton, binding.recoveryButton
         )
 
         binding.changePinButton.setOnClickListener { changePin() }
@@ -248,6 +249,42 @@ class SettingsActivity : AppCompatActivity() {
             .setMessage(R.string.support_message)
             .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
             .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    /** Создаёт (или пересоздаёт) код восстановления для уже существующего сейфа. */
+    private fun createRecovery() {
+        if (!VaultSession.isUnlocked) {
+            Toast.makeText(this, R.string.error_locked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val code = (0 until 3).joinToString("-") {
+            String.format("%04X", java.security.SecureRandom().nextInt(0x10000))
+        }
+        runCatching { keyStore.createRecoveryProtector(VaultSession.requireKey(), code) }
+            .onFailure {
+                Toast.makeText(this, it.message ?: "error", Toast.LENGTH_LONG).show()
+                return
+            }
+        val shown = android.widget.TextView(this).apply {
+            text = code
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setPadding(48, 32, 48, 32)
+            setTextIsSelectable(true)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.recovery_title)
+            .setMessage(R.string.recovery_message)
+            .setView(shown)
+            .setNeutralButton(R.string.recovery_copied) { _, _ ->
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("recovery", code))
+                Toast.makeText(this, R.string.recovery_copied, Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton(R.string.recovery_done, null)
             .show()
     }
 
