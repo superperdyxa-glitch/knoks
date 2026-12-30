@@ -13,8 +13,8 @@ android {
         applicationId = "com.securevault.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.8.0"
+        versionCode = 12
+        versionName = "0.8.1"
     }
 
     // Release-ключ хранится ВНЕ репозитория:

@@ -53,6 +53,7 @@ object AppCloner {
         val intent = Intent(ProfileInstallActivity.ACTION).apply {
             putExtra(ProfileInstallActivity.EXTRA_APK_PATHS, app.apkPaths)
             putExtra(ProfileInstallActivity.EXTRA_LABEL, app.label)
+            putExtra(ProfileInstallActivity.EXTRA_PACKAGE_NAME, app.packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         Log.i(TAG, "sendToContainer: pkg=${app.packageName} action=${intent.action} apkPaths=${app.apkPaths.size}")
@@ -134,6 +135,26 @@ object AppCloner {
     }
 
     /**
+     * Запуск приложения контейнера: разморозка + запуск внутри профиля.
+     * Иконка приложения не появляется в лаунчере — системная папка
+     * рабочего профиля не создаётся.
+     */
+    fun sendContainerLaunch(context: Context, packageName: String, label: String): Boolean {
+        val intent = Intent(FreezeActivity.ACTION_LAUNCH_APP).apply {
+            putExtra(FreezeActivity.EXTRA_LAUNCH_PACKAGE, packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        Log.i(TAG, "sendContainerLaunch: pkg=$packageName ($label)")
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            Log.w(TAG, "sendContainerLaunch FAILED for $packageName", it)
+            false
+        }
+    }
+
+    /**
      * Регистрирует межпрофильные фильтры. Вызывается из [AdminReceiver]
      * при создании контейнера и из MainActivity при запуске внутри контейнера —
      * второе нужно для профилей, созданных до появления этой функции.
@@ -155,6 +176,7 @@ object AppCloner {
                 addAction(ProfileInstallActivity.ACTION_REMOVE)
                 addAction(FreezeActivity.ACTION_FREEZE)
                 addAction(FreezeActivity.ACTION_UNFREEZE)
+                addAction(FreezeActivity.ACTION_LAUNCH_APP)
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(

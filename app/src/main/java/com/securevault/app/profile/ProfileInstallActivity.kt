@@ -3,6 +3,7 @@ package com.securevault.app.profile
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -105,7 +106,8 @@ class ProfileInstallActivity : Activity() {
                 this,
                 sessionId,
                 Intent(this, InstallResultReceiver::class.java)
-                    .putExtra(InstallResultReceiver.EXTRA_LABEL, labelFromIntent()),
+                    .putExtra(InstallResultReceiver.EXTRA_LABEL, labelFromIntent())
+                    .putExtra(EXTRA_PACKAGE_NAME, packageFromIntent()),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             session.commit(callback.intentSender)
@@ -146,12 +148,15 @@ class ProfileInstallActivity : Activity() {
         finish()
     }
 
+    private fun packageFromIntent(): String? = intent?.getStringExtra(EXTRA_PACKAGE_NAME)
+
     companion object {
         const val ACTION = "com.securevault.app.action.INSTALL_IN_CONTAINER"
         const val ACTION_REMOVE = "com.securevault.app.action.REMOVE_IN_CONTAINER"
         const val EXTRA_APK_PATHS = "com.securevault.app.extra.APK_PATHS"
         const val EXTRA_LABEL = "com.securevault.app.extra.LABEL"
         const val EXTRA_REMOVE_PACKAGE = "com.securevault.app.extra.REMOVE_PACKAGE"
+        const val EXTRA_PACKAGE_NAME = "com.securevault.app.extra.PACKAGE_NAME"
     }
 }
 
@@ -182,6 +187,18 @@ class InstallResultReceiver : BroadcastReceiver() {
             runCatching { context.startActivity(confirm) }
                 .onFailure { Log.w(TAG, "pending user action: cannot start confirm UI", it) }
             return
+        }
+
+        if (status == PackageInstaller.STATUS_SUCCESS && !isRemove) {
+            // Новое приложение сразу замораживается: иконка не появляется в
+            // лаунчере — системной папке рабочего профиля не из чего создаваться.
+            val pkg = intent.getStringExtra(ProfileInstallActivity.EXTRA_PACKAGE_NAME)
+            if (pkg != null) {
+                runCatching {
+                    val dpm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)
+                    dpm.setApplicationHidden(ComponentName(context, AdminReceiver::class.java), pkg, true)
+                }.onFailure { Log.w(TAG, "freeze after install failed: $pkg", it) }
+            }
         }
 
         val message = when {

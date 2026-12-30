@@ -78,6 +78,7 @@
             <intent-filter>
                 <action android:name="com.securevault.app.action.FREEZE_CONTAINER" />
                 <action android:name="com.securevault.app.action.UNFREEZE_CONTAINER" />
+                <action android:name="com.securevault.app.action.LAUNCH_APP" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

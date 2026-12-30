@@ -6,6 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -16,6 +21,8 @@ import android.util.Log
 import com.securevault.app.profile.AppCloner
 import com.securevault.app.profile.FreezeActivity
 import com.securevault.app.profile.InstalledApp
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Вся механика папки в одном месте — чтобы экран оставался простым.
@@ -99,11 +106,11 @@ class FolderManager(private val context: Context) {
         return ok
     }
 
-    /** Пробудить папку. false — не вышло, нужен пользователь. */
-    fun ensureUnlocked(): Boolean {
-        if (frozenLocked) setLocked(false)
-        return isRunning()
-    }
+    /**
+     * Папка доступна? В «невидимом режиме» приложения остаются заморожеными
+     * (без иконок в лаунчере) — разморозка идёт точечно при запуске из сетки.
+     */
+    fun ensureUnlocked(): Boolean = isRunning()
 
     /** Куда отправить пользователя, если папку надо включить руками. */
     fun profileSettingsIntent(): Intent =
@@ -130,40 +137,70 @@ class FolderManager(private val context: Context) {
 
     // ----------------------------------------------------------- приложения
 
-    /** Приложения внутри папки. */
+    /**
+     * Приложения внутри папки.
+     *
+     * Источник истины — реестр (что добавил пользователь): он работает и когда
+     * приложения заморожены, то есть без единой иконки в лаунчере. Живые данные
+     * лаунчера обновляют метки и иконки, когда приложение не заморожено.
+     */
     fun listFolderApps(): List<FolderApp> {
         val handle = profileHandle ?: return emptyList()
         val density = context.resources.displayMetrics.densityDpi
 
-        return runCatching {
+        val live = runCatching {
             launcherApps.getActivityList(null, handle)
                 .filter { (it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
                 .filter { it.componentName.packageName != context.packageName }
-                .map {
-                    FolderApp(
-                        label = it.label?.toString() ?: it.componentName.packageName,
-                        packageName = it.componentName.packageName,
-                        icon = runCatching { it.getIcon(density) }.getOrNull(),
-                        componentName = it.componentName,
-                        user = it.user
-                    )
-                }
-        }.getOrDefault(emptyList()).sortedBy { it.label.lowercase() }
+                .associateBy { it.componentName.packageName }
+        }.getOrDefault(emptyMap())
+
+        val marked = prefs.all.keys
+            .filter { it.startsWith(KEY_PREF) }
+            .map { it.removePrefix(KEY_PREF) }
+            .filter { it != context.packageName }
+
+        return (marked + live.keys).toSet().mapNotNull { pkg ->
+            val info = live[pkg]
+            if (info != null) {
+                val label = info.label?.toString() ?: registryLabel(pkg) ?: pkg
+                if (registryLabel(pkg) != label) saveToRegistry(pkg, label, null)
+                FolderApp(
+                    label = label,
+                    packageName = pkg,
+                    icon = runCatching { info.getIcon(density) }.getOrNull() ?: registryIcon(pkg),
+                    componentName = info.componentName,
+                    user = handle
+                )
+            } else {
+                // Заморожено: показываем из реестра — сетка никогда не пустеет,
+                // а лаунчер в это время не видит ни одной иконки.
+                FolderApp(
+                    label = registryLabel(pkg) ?: pkg,
+                    packageName = pkg,
+                    icon = registryIcon(pkg),
+                    componentName = ComponentName(pkg, ""),
+                    user = handle
+                )
+            }
+        }.sortedBy { it.label.lowercase() }
     }
 
-    /** Запуск приложения прямо из папки. */
+    /**
+     * Запуск приложения из папки. Идёт через контейнер: тот размораживает
+     * пакет и запускает его локально. Благодаря этому иконки не появляются
+     * в лаунчере — и системной папке рабочего профиля не из чего создаваться.
+     */
     fun launch(app: FolderApp): Boolean =
-        runCatching {
-            launcherApps.startMainActivity(app.componentName, app.user, null, null)
-            true
-        }.getOrDefault(false)
+        AppCloner.sendContainerLaunch(context, app.packageName, app.label)
 
     /** Кандидаты на добавление: приложения основного профиля. */
     fun candidates(): List<InstalledApp> = AppCloner.listInstalledApps(context)
 
     /**
-     * Добавление приложения. Открывает папку, если она была закрыта, и
-     * отдаёт установку внутреннему обработчику.
+     * Добавление приложения: сохраняет запись реестра (метка + иконка —
+     * они понадобятся, пока приложение заморожено) и отдаёт установку
+     * внутреннему обработчику.
      */
     fun addApp(app: InstalledApp): Boolean {
         if (!ensureUnlocked()) {
@@ -171,7 +208,7 @@ class FolderManager(private val context: Context) {
             Log.w(TAG, "addApp: container not running (locked/stopped), ${app.packageName} not sent")
             return false
         }
-        prefs.edit().putBoolean("pref_" + app.packageName, true).apply()
+        saveToRegistry(app.packageName, app.label, app.icon)
         return AppCloner.sendToContainer(context, app)
     }
 
@@ -181,10 +218,49 @@ class FolderManager(private val context: Context) {
      * что и установка; результат показывает обработчик внутри папки.
      */
     fun removeApp(app: FolderApp): Boolean {
-        ensureUnlocked()
-        prefs.edit().remove("pref_" + app.packageName).apply()
+        dropFromRegistry(app.packageName)
         return AppCloner.sendRemovalToContainer(context, app.packageName, app.label)
+    }
+
+    // ------------------------------------------------------------- реестр
+
+    private val registryDir = File(context.filesDir, "folder_registry")
+
+    private fun registryLabel(pkg: String): String? = prefs.getString(KEY_LABEL + pkg, null)
+
+    private fun registryIcon(pkg: String): Drawable? =
+        runCatching {
+            BitmapFactory.decodeFile(File(registryDir, "$pkg.png").absolutePath)
+                ?.let { BitmapDrawable(context.resources, it) }
+        }.getOrNull()
+
+    /** Запись реестра: метка — в prefs, иконка — файлом (сохраняется однажды). */
+    private fun saveToRegistry(pkg: String, label: String?, icon: Drawable?) {
+        if (label != null && registryLabel(pkg) != label) {
+            prefs.edit().putBoolean(KEY_PREF + pkg, true).putString(KEY_LABEL + pkg, label).apply()
+        } else {
+            prefs.edit().putBoolean(KEY_PREF + pkg, true).apply()
+        }
+        val iconFile = File(registryDir, "$pkg.png")
+        if (icon != null && !iconFile.exists()) {
+            runCatching {
+                if (!registryDir.exists()) registryDir.mkdirs()
+                val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                icon.setBounds(0, 0, 128, 128)
+                icon.draw(canvas)
+                FileOutputStream(iconFile).use { out -> bmp.compress(Bitmap.CompressFormat.PNG, 90, out) }
+                bmp.recycle()
+            }
+        }
+    }
+
+    private fun dropFromRegistry(pkg: String) {
+        prefs.edit().remove(KEY_PREF + pkg).remove(KEY_LABEL + pkg).apply()
+        runCatching { File(registryDir, "$pkg.png").delete() }
     }
 }
 
+private const val KEY_PREF = "pref_"
+private const val KEY_LABEL = "label_"
 private const val TAG = "SecureVaultClone"
