@@ -28,16 +28,22 @@ class SecureVaultApp : Application() {
             }
         }
 
-        // В основном профиле отключаем приёмник установки: межпрофильный
-        // неявный intent должен разрешаться ТОЛЬКО в рабочий профиль,
-        // иначе система предложит выбрать между копиями в обоих профилях.
+        // В основном профиле отключаем обработчики контейнера: иначе неявные
+        // intent'ы (установка, удаление, заморозка, запуск) разрешаются ЛОКАЛЬНО
+        // — в свой профиль — и не долетают до контейнера. С отключёнными
+        // компонентами разрешение идёт через cross-profile фильтр в рабочий профиль.
         if (!AppCloner.isInsideContainer(this)) {
             runCatching {
-                packageManager.setComponentEnabledSetting(
-                    ComponentName(this, ProfileInstallActivity::class.java),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP
-                )
+                listOf(
+                    ProfileInstallActivity::class.java,
+                    com.securevault.app.profile.FreezeActivity::class.java
+                ).forEach { cls ->
+                    packageManager.setComponentEnabledSetting(
+                        ComponentName(this, cls),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    )
+                }
             }
         } else {
             // Внутри контейнера наше приложение не должно иметь launcher-иконок:

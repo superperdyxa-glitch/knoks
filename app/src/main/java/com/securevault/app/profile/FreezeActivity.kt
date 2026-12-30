@@ -75,17 +75,23 @@ class FreezeActivity : Activity() {
             .onFailure { Log.w(TAG, "launch: unfreeze failed for $pkg", it) }
 
         // PMS нужно мгновение, чтобы «показать» пакет после разморозки.
-        window.decorView.postDelayed({
-            val launch = packageManager.getLaunchIntentForPackage(pkg)
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { startActivity(launch) }
-                    .onFailure { Log.w(TAG, "launch: start failed for $pkg", it) }
-            } else {
-                Log.w(TAG, "launch: no launch intent for $pkg")
-            }
+        window.decorView.postDelayed({ tryLaunch(pkg, 1) }, 350)
+    }
+
+    /** Запуск с повторами: PMS может «показывать» пакет после разморозки с задержкой. */
+    private fun tryLaunch(pkg: String, attempt: Int) {
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(launch) }
+                .onFailure { Log.w(TAG, "launch: start failed for $pkg", it) }
             finish()
-        }, 300)
+        } else if (attempt < 3) {
+            window.decorView.postDelayed({ tryLaunch(pkg, attempt + 1) }, 400)
+        } else {
+            Log.w(TAG, "launch: no launch intent for $pkg after $attempt attempts")
+            finish()
+        }
     }
 
     /**
