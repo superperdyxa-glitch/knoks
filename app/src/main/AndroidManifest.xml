@@ -83,6 +83,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Приём «Поделиться → В сейф»: файлы копируются, текст — заметкой. -->
+        <activity
+            android:name=".vault.ShareImportActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.SecureVault.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
@@ -194,6 +209,19 @@
                 <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
+        </receiver>
+
+        <!-- Виджет «Заблокировать»: мгновенная блокировка сейфа и папки. -->
+        <receiver
+            android:name=".autolock.LockWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.securevault.app.action.WIDGET_LOCK_NOW" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_info" />
         </receiver>
 
         <!-- Выдача расшифрованных файлов внешним просмотрщикам. -->

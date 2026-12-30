@@ -68,9 +68,10 @@ class VaultActivity : AppCompatActivity() {
             autoLock.beginExternalWait()
             openDocument.launch(arrayOf("*/*"))
         }
+        binding.noteButton.setOnClickListener { promptNote() }
 
         LockBus.addListener(lockedListener)
-        com.securevault.app.util.Animations.pressFeedback(binding.addButton)
+        com.securevault.app.util.Animations.pressFeedback(binding.addButton, binding.noteButton)
     }
 
     override fun onDestroy() {
@@ -109,6 +110,47 @@ class VaultActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------- import
+
+    /** Зашифрованная заметка: быстрый способ хранить текст (пароли, номера). */
+    private fun promptNote() {
+        if (!VaultSession.isUnlocked) {
+            redirectToLock()
+            return
+        }
+        val input = android.widget.EditText(this).apply {
+            hint = getString(R.string.note_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            gravity = android.view.Gravity.TOP or android.view.Gravity.START
+            minLines = 4
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.vault_note)
+            .setView(input)
+            .setPositiveButton(R.string.action_apply) { _, _ ->
+                val text = input.text?.toString().orEmpty()
+                if (text.isBlank()) return@setPositiveButton
+                val name = text.lineSequence().first().trim().take(40)
+                Thread {
+                    val result = runCatching { repository.importText(text, name) }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        result.onSuccess {
+                            Toast.makeText(this, R.string.note_saved, Toast.LENGTH_SHORT).show()
+                            refresh()
+                        }.onFailure {
+                            Toast.makeText(
+                                this,
+                                getString(R.string.vault_import_error, it.message ?: "unknown"),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }.start()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
 
     private fun promptImportMode(uri: Uri) {
         pendingImport = uri

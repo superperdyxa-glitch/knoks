@@ -84,6 +84,34 @@ class MasterKeyStore(context: Context) {
             .apply()
     }
 
+    // ------------------------------------------------- протектор восстановления
+
+    val hasRecoveryProtector: Boolean
+        get() = prefs.contains(KEY_WRAPPED_RECOVERY)
+
+    /** Создаёт протектор восстановления: KEK вырабатывается из кода восстановления. */
+    fun createRecoveryProtector(masterKey: ByteArray, code: String) {
+        val salt = VaultCrypto.randomBytes(SALT_LEN)
+        prefs.edit()
+            .putString(KEY_RECOVERY_SALT, b64(salt))
+            .putString(KEY_WRAPPED_RECOVERY, b64(wrapWithCode(masterKey, code, salt)))
+            .apply()
+    }
+
+    /** Раскрывает мастер-ключ кодом восстановления. Бросает [SecurityException] при неверном коде. */
+    fun unlockWithRecovery(code: String): ByteArray {
+        val blob = prefs.getString(KEY_WRAPPED_RECOVERY, null)
+            ?: throw SecurityException("Код восстановления не задан")
+        val salt = prefs.getString(KEY_RECOVERY_SALT, null)?.let { unb64(it) }
+            ?: throw SecurityException("Повреждённое хранилище")
+        val kek = SecretKeySpec(pbkdf2(code, salt, LABEL_RECOVERY), "AES")
+        return try {
+            VaultCrypto.unwrapKey(kek, unb64(blob))
+        } catch (e: Exception) {
+            throw SecurityException("Неверный код восстановления", e)
+        }
+    }
+
     // ------------------------------------------------------- био-протектор
 
     /**
@@ -172,6 +200,9 @@ class MasterKeyStore(context: Context) {
     private fun wrapWithPin(masterKey: ByteArray, pin: String, salt: ByteArray): ByteArray =
         VaultCrypto.wrapKey(pinKek(pin, salt), masterKey)
 
+    private fun wrapWithCode(masterKey: ByteArray, code: String, salt: ByteArray): ByteArray =
+        VaultCrypto.wrapKey(SecretKeySpec(pbkdf2(code, salt, LABEL_RECOVERY), "AES"), masterKey)
+
     private fun pinKek(pin: String, salt: ByteArray): SecretKey =
         SecretKeySpec(pbkdf2(pin, salt, LABEL_WRAP), "AES")
 
@@ -206,8 +237,10 @@ class MasterKeyStore(context: Context) {
         private const val PREFS = "sv_master"
         private const val KEY_WRAPPED_PIN = "wrapped_pin"
         private const val KEY_WRAPPED_BIO = "wrapped_bio"
+        private const val KEY_WRAPPED_RECOVERY = "wrapped_recovery"
         private const val KEY_PIN_SALT = "pin_salt"
         private const val KEY_PIN_HASH = "pin_hash"
+        private const val KEY_RECOVERY_SALT = "recovery_salt"
         private const val KEY_CREATED_AT = "created_at"
 
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
@@ -216,9 +249,10 @@ class MasterKeyStore(context: Context) {
         const val SALT_LEN = 16
         const val PBKDF2_ITERATIONS = 200_000
 
-        /** Метки контекста PBKDF2: разводят хэш проверки и ключ шифрования. */
+        /** Метки контекста PBKDF2: разводят хэш проверки и ключи шифрования. */
         private const val LABEL_VERIFY = "|sv:verify"
         private const val LABEL_WRAP = "|sv:wrap"
+        private const val LABEL_RECOVERY = "|sv:recovery"
 
         /**
          * Окно действия токена аутентификации KeyStore.

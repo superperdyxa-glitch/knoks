@@ -54,6 +54,29 @@ class VaultRepository(private val context: Context) {
 
     // ---------------------------------------------------------------- import
 
+    /** Создаёт запись-заметку: текст шифруется как обычный файл. */
+    fun importText(text: String, name: String): VaultItem {
+        if (!vaultDir.exists()) vaultDir.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val blob = File(vaultDir, "$id.sv")
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        FileOutputStream(blob).use { out ->
+            VaultCrypto.encryptStream(ByteArrayInputStream(bytes), out, VaultSession.masterSecretKey(), uuidBytes(id))
+        }
+        val item = VaultItem(
+            id = id,
+            displayName = name.ifEmpty { "note_${System.currentTimeMillis()}" },
+            mimeType = "text/plain",
+            sizeBytes = bytes.size.toLong(),
+            addedAt = System.currentTimeMillis(),
+            blobName = blob.name
+        )
+        val items = readIndex().toMutableList()
+        items.add(item)
+        writeIndex(items)
+        return item
+    }
+
     fun importFrom(uri: Uri, mode: ImportMode): ImportResult {
         if (!vaultDir.exists()) vaultDir.mkdirs()
 

@@ -51,6 +51,7 @@ class LockActivity : AppCompatActivity() {
 
         binding.unlockButton.setOnClickListener { unlockWithPin() }
         binding.biometricButton.setOnClickListener { unlockWithBiometric() }
+        binding.forgotButton.setOnClickListener { promptRecovery() }
         com.securevault.app.util.Animations.pressFeedback(binding.unlockButton, binding.biometricButton)
 
         binding.pinInput.setOnEditorActionListener { _, _, _ ->
@@ -157,6 +158,42 @@ class LockActivity : AppCompatActivity() {
         settings.lockoutUntil = 0L
         // Золотой импульс на кнопке — короткий «щелчок успеха» перед закрытием.
         com.securevault.app.util.Animations.successPulse(binding.unlockButton) { finish() }
+    }
+
+    /**
+     * Восстановление доступа кодом: единственный способ попасть в сейф
+     * без PIN (код выдаётся при настройке).
+     */
+    private fun promptRecovery() {
+        val input = android.widget.EditText(this).apply {
+            hint = getString(R.string.recovery_prompt)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.recovery_title)
+            .setView(input)
+            .setPositiveButton(R.string.action_apply) { _, _ ->
+                val code = input.text?.toString().orEmpty().trim()
+                if (code.isEmpty()) return@setPositiveButton
+                binding.unlockButton.isEnabled = false
+                executor.execute {
+                    val result = runCatching { keyStore.unlockWithRecovery(code) }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        binding.unlockButton.isEnabled = true
+                        result.onSuccess {
+                            Toast.makeText(this, R.string.recovery_ok, Toast.LENGTH_LONG).show()
+                            onUnlocked(it)
+                        }.onFailure {
+                            com.securevault.app.util.Animations.shake(input)
+                            Toast.makeText(this, it.message ?: "error", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
     }
 
     /**

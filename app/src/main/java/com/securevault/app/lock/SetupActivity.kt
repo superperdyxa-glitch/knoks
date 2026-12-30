@@ -73,11 +73,10 @@ class SetupActivity : AppCompatActivity() {
                 result.onSuccess { masterKey ->
                     VaultSession.unlock(masterKey)
                     settings.useBiometric = binding.biometricSwitch.isChecked
-                    if (binding.biometricSwitch.isChecked) {
-                        createBiometricProtector(masterKey)
-                    } else {
-                        finishSetup()
-                    }
+                    // Третий протектор — код восстановления: страховка от забытого PIN.
+                    val code = generateRecoveryCode()
+                    runCatching { keyStore.createRecoveryProtector(masterKey, code) }
+                    showRecoveryCode(code, masterKey)
                 }.onFailure {
                     binding.createButton.isEnabled = true
                     Toast.makeText(
@@ -139,6 +138,45 @@ class SetupActivity : AppCompatActivity() {
                 finishSetup()
             }
         }
+    }
+
+    /**
+     * Показывает код восстановления один раз: записать и хранить отдельно
+     * от телефона. Продолжение настройки — по кнопке «Я записал».
+     */
+    private fun showRecoveryCode(code: String, masterKey: ByteArray) {
+        val shown = android.widget.TextView(this).apply {
+            text = code
+            textSize = 24f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setPadding(48, 32, 48, 32)
+            setTextIsSelectable(true)
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.recovery_title)
+            .setMessage(R.string.recovery_message)
+            .setView(shown)
+            .setNeutralButton(R.string.recovery_copied) { _, _ ->
+                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("recovery", code))
+                Toast.makeText(this, R.string.recovery_copied, Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton(R.string.recovery_done) { _, _ ->
+                if (binding.biometricSwitch.isChecked) {
+                    createBiometricProtector(masterKey)
+                } else {
+                    finishSetup()
+                }
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun generateRecoveryCode(): String {
+        val rnd = java.security.SecureRandom()
+        return (0 until 3).joinToString("-") { String.format("%04X", rnd.nextInt(0x10000)) }
     }
 
     private fun finishSetup() {
