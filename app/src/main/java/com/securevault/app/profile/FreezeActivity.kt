@@ -6,8 +6,11 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
+import com.securevault.app.R
 
 /**
  * Заморозка/разморозка приложений контейнера — операция DPC ВНУТРИ профиля.
@@ -33,6 +36,16 @@ class FreezeActivity : Activity() {
 
         if (intent?.action == ACTION_LAUNCH_APP) {
             handleLaunch(intent.getStringExtra(EXTRA_LAUNCH_PACKAGE))
+            return
+        }
+        if (intent?.action == ACTION_SAVE_URI) {
+            val uri = intent.data
+            if (uri == null) {
+                Log.w(TAG, "save: no uri in intent")
+                finish()
+                return
+            }
+            handleSave(uri, intent.getStringExtra(EXTRA_SAVE_NAME))
             return
         }
 
@@ -95,6 +108,53 @@ class FreezeActivity : Activity() {
     }
 
     /**
+     * Сохраняет переданный (расшифрованный) файл в «Загрузки» контейнера —
+     * там его видно файловым менеджерам и другим приложениям папки.
+     * URI приходит с грантом чтения через межпрофильный intent.
+     */
+    private fun handleSave(uri: Uri, name: String?) {
+        Thread {
+            val result = runCatching {
+                val display = name?.takeIf { it.isNotBlank() } ?: "vault_${System.currentTimeMillis()}"
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, display)
+                    put(
+                        android.provider.MediaStore.Downloads.MIME_TYPE,
+                        contentResolver.getType(uri) ?: "application/octet-stream"
+                    )
+                    put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val target = contentResolver
+                    .insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw java.io.IOException("Не удалось создать файл в контейнере")
+                contentResolver.openInputStream(uri).use { src ->
+                    contentResolver.openOutputStream(target).use { dst ->
+                        if (src == null || dst == null) throw java.io.IOException("Поток недоступен")
+                        src.copyTo(dst)
+                    }
+                }
+                values.clear()
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                contentResolver.update(target, values, null, null)
+                display
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    Toast.makeText(this, getString(R.string.container_send_ok), Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Log.w(TAG, "save to container failed", it)
+                    Toast.makeText(
+                        this,
+                        getString(R.string.container_send_error, it.message ?: "unknown"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                finish()
+            }
+        }.start()
+    }
+
+    /**
      * Список приложений контейнера. При разморозке нужны и скрытые
      * (setApplicationHidden прячет их из обычных запросов).
      */
@@ -114,8 +174,10 @@ class FreezeActivity : Activity() {
         const val ACTION_FREEZE = "com.securevault.app.action.FREEZE_CONTAINER"
         const val ACTION_UNFREEZE = "com.securevault.app.action.UNFREEZE_CONTAINER"
         const val ACTION_LAUNCH_APP = "com.securevault.app.action.LAUNCH_APP"
+        const val ACTION_SAVE_URI = "com.securevault.app.action.SAVE_URI_TO_CONTAINER"
         const val EXTRA_PACKAGES = "com.securevault.app.extra.PACKAGES"
         const val EXTRA_LAUNCH_PACKAGE = "com.securevault.app.extra.LAUNCH_PACKAGE"
+        const val EXTRA_SAVE_NAME = "com.securevault.app.extra.SAVE_NAME"
     }
 }
 

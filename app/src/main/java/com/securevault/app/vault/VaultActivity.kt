@@ -57,7 +57,8 @@ class VaultActivity : AppCompatActivity() {
         adapter = VaultAdapter(
             onOpen = { open(it) },
             onExport = { export(it) },
-            onDelete = { confirmDelete(it) }
+            onDelete = { confirmDelete(it) },
+            onSend = { sendToContainer(it) }
         )
 
         binding.recyclerView.adapter = adapter
@@ -110,6 +111,39 @@ class VaultActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------- import
+
+    /**
+     * Перенос файла в рабочий профиль: временная расшифровка → межпрофильный
+     * канал → «Загрузки» контейнера. Там файл видно файловым менеджерам
+     * и другим приложениям защищённой папки.
+     */
+    private fun sendToContainer(item: VaultItem) {
+        if (!VaultSession.isUnlocked) {
+            redirectToLock()
+            return
+        }
+        Thread {
+            val result = runCatching { repository.openToCache(item) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.onSuccess { uri ->
+                    val ok = com.securevault.app.profile.AppCloner.sendUriToContainer(this, uri, item.displayName)
+                    val msg = if (ok) {
+                        getString(R.string.container_send_ok)
+                    } else {
+                        getString(R.string.container_send_error, "intent")
+                    }
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.container_send_error, it.message ?: "unknown"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
+    }
 
     /** Зашифрованная заметка: быстрый способ хранить текст (пароли, номера). */
     private fun promptNote() {

@@ -48,6 +48,15 @@
         </LinearLayout>
 
         <ImageButton
+            android:id="@+id/sendButton"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/container_send_file"
+            android:src="@drawable/ic_container"
+            app:tint="@color/gold" />
+
+        <ImageButton
             android:id="@+id/openButton"
             android:layout_width="42dp"
             android:layout_height="42dp"

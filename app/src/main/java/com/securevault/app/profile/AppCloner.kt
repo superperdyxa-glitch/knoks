@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.BroadcastReceiver
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.UserManager
 import android.util.Log
 
@@ -155,6 +156,27 @@ object AppCloner {
     }
 
     /**
+     * Передаёт расшифрованный файл в контейнер: URI из FileProvider с грантом
+     * чтения уходит межпрофильным intent'ом, приёмник в контейнере сохраняет
+     * файл в «Загрузки» рабочего профиля — там его видно файловым менеджерам.
+     */
+    fun sendUriToContainer(context: Context, uri: Uri, name: String): Boolean {
+        val intent = Intent(FreezeActivity.ACTION_SAVE_URI).apply {
+            setDataAndType(uri, context.contentResolver.getType(uri) ?: "application/octet-stream")
+            putExtra(FreezeActivity.EXTRA_SAVE_NAME, name)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        Log.i(TAG, "sendUriToContainer: name=$name")
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            Log.w(TAG, "sendUriToContainer FAILED for $name", it)
+            false
+        }
+    }
+
+    /**
      * Регистрирует межпрофильные фильтры. Вызывается из [AdminReceiver]
      * при создании контейнера и из MainActivity при запуске внутри контейнера —
      * второе нужно для профилей, созданных до появления этой функции.
@@ -177,6 +199,7 @@ object AppCloner {
                 addAction(FreezeActivity.ACTION_FREEZE)
                 addAction(FreezeActivity.ACTION_UNFREEZE)
                 addAction(FreezeActivity.ACTION_LAUNCH_APP)
+                addAction(FreezeActivity.ACTION_SAVE_URI)
                 addCategory(Intent.CATEGORY_DEFAULT)
             }
             dpm.addCrossProfileIntentFilter(

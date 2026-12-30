@@ -15,7 +15,8 @@ import java.util.Locale
 class VaultAdapter(
     private val onOpen: (VaultItem) -> Unit,
     private val onExport: (VaultItem) -> Unit,
-    private val onDelete: (VaultItem) -> Unit
+    private val onDelete: (VaultItem) -> Unit,
+    private val onSend: (VaultItem) -> Unit
 ) : ListAdapter<VaultItem, VaultAdapter.Holder>(Diff) {
 
     object Diff : DiffUtil.ItemCallback<VaultItem>() {
@@ -44,6 +45,7 @@ class VaultAdapter(
         holder.binding.openButton.setOnClickListener { onOpen(item) }
         holder.binding.exportButton.setOnClickListener { onExport(item) }
         holder.binding.deleteButton.setOnClickListener { onDelete(item) }
+        holder.binding.sendButton.setOnClickListener { onSend(item) }
         holder.binding.root.setOnClickListener { onOpen(item) }
     }
 }
