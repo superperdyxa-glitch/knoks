@@ -72,6 +72,7 @@ class FolderActivity : AppCompatActivity() {
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.addButton.setOnClickListener { pickAppToAdd() }
         binding.lockButton.setOnClickListener { lockFolder() }
+        com.securevault.app.util.Animations.pressFeedback(binding.lockButton, binding.addButton)
         binding.setupButton.setOnClickListener { runSetupAction() }
     }
 

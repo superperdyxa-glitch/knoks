@@ -35,6 +35,7 @@
     <string name="main_card_container_desc">Приложения со вторым аккаунтом и своими данными — за PIN-кодом</string>
     <string name="main_card_settings_title">Настройки</string>
     <string name="main_card_settings_desc">Автоблокировка, маскировка иконки, смена PIN</string>
+    <string name="main_tagline">Твои файлы. Твой PIN. Твои правила.</string>
     <string name="main_locked_warning">Для доступа к функциям разблокируйте хранилище</string>
 
     <!-- Хранилище -->

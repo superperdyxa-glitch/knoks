@@ -44,6 +44,12 @@ class MainActivity : AppCompatActivity() {
             AppCloner.registerCrossProfileFilters(this)
         }
 
+        // Анимации: каскад появления карточек и отклик на нажатие.
+        com.securevault.app.util.Animations.staggerChildren(binding.contentView)
+        com.securevault.app.util.Animations.pressFeedback(
+            binding.vaultCard, binding.containerCard, binding.settingsCard, binding.lockNowButton
+        )
+
         LockBus.addListener(lockedListener)
     }
 

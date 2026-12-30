@@ -51,6 +51,7 @@ class LockActivity : AppCompatActivity() {
 
         binding.unlockButton.setOnClickListener { unlockWithPin() }
         binding.biometricButton.setOnClickListener { unlockWithBiometric() }
+        com.securevault.app.util.Animations.pressFeedback(binding.unlockButton, binding.biometricButton)
 
         binding.pinInput.setOnEditorActionListener { _, _, _ ->
             unlockWithPin()
@@ -154,7 +155,8 @@ class LockActivity : AppCompatActivity() {
         VaultSession.unlock(masterKey)
         settings.failedAttempts = 0
         settings.lockoutUntil = 0L
-        finish()
+        // Золотой импульс на кнопке — короткий «щелчок успеха» перед закрытием.
+        com.securevault.app.util.Animations.successPulse(binding.unlockButton) { finish() }
     }
 
     /**

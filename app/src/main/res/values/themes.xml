@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.SecureVault" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/seed_primary</item>
-        <item name="colorOnPrimary">@color/seed_on_primary</item>
-        <item name="colorPrimaryContainer">@color/seed_primary_container</item>
-        <item name="colorSecondary">@color/seed_secondary</item>
-        <item name="android:statusBarColor">@color/seed_primary</item>
-        <item name="android:windowBackground">@color/seed_background</item>
+    <!-- Основная тема: всегда тёмная, «ночная» палитра с золотом. -->
+    <style name="Theme.SecureVault" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/gold</item>
+        <item name="colorOnPrimary">@color/on_gold</item>
+        <item name="colorPrimaryContainer">@color/gold_soft</item>
+        <item name="colorOnPrimaryContainer">@color/gold</item>
+        <item name="colorSecondary">@color/violet</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">@color/violet_soft</item>
+        <item name="colorOnSecondaryContainer">@color/violet</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/card</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorError">@color/danger</item>
+        <item name="colorOutline">@color/card_border</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
         <item name="android:windowAnimationStyle">@style/Animation.SecureVault.Activity</item>
     </style>
 
@@ -19,14 +32,47 @@
         <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
     </style>
 
+    <!-- Карточки: скруглённые, с еле заметной границей. -->
     <style name="Widget.SecureVault.Card" parent="Widget.Material3.CardView.Elevated">
         <item name="cardUseCompatPadding">true</item>
-        <item name="cardCornerRadius">16dp</item>
-        <item name="contentPadding">16dp</item>
+        <item name="cardCornerRadius">20dp</item>
+        <item name="cardBackgroundColor">@color/card</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/card_border</item>
+        <item name="contentPadding">18dp</item>
     </style>
 
-    <!-- Прозрачная служебная Activity: только ставит APK, ничего не рисует. -->
-    <style name="Theme.SecureVault.Transparent" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- Главная кнопка действия: золотая. -->
+    <style name="Widget.SecureVault.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/gold</item>
+        <item name="android:textColor">@color/on_gold</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Опасное действие: контурная красная. -->
+    <style name="Widget.SecureVault.Button.Danger" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/danger</item>
+        <item name="android:textColor">@color/danger</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <!-- Тихая кнопка: фиолетовая контурная. -->
+    <style name="Widget.SecureVault.Button.Soft" parent="Widget.Material3.Button.TonalButton">
+        <item name="backgroundTint">@color/violet_soft</item>
+        <item name="android:textColor">@color/violet</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <!-- Заголовок экрана над карточками. -->
+    <style name="Text.SecureVault.Section" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">@color/gold</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!-- Прозрачная тема трамплинов: только ставит APK, ничего не рисует. -->
+    <style name="Theme.SecureVault.Transparent" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>

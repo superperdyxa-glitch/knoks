@@ -1,89 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Папка приложений: сетка, «+», переключатель замка. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <com.securevault.app.util.ParticleFieldView
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorPrimary"
-        app:navigationIcon="@drawable/ic_back"
-        app:title="@string/folder_title"
-        app:titleTextColor="?attr/colorOnPrimary" />
+        android:layout_height="match_parent" />
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <!-- Состояние «нужно что-то сделать»: одна кнопка, ничего больше -->
-        <LinearLayout
-            android:id="@+id/setupView"
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
-            android:visibility="gone">
+            android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
+            app:navigationIcon="@drawable/ic_back"
+            app:navigationIconTint="@color/ink"
+            app:title="@string/folder_title"
+            app:titleTextColor="@color/ink" />
 
-            <ImageView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:contentDescription="@string/folder_title"
-                android:src="@drawable/ic_lock" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="12dp" />
 
             <TextView
-                android:id="@+id/setupMessage"
-                android:layout_width="match_parent"
+                android:id="@+id/emptyView"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_gravity="center"
                 android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
+                android:padding="24dp"
+                android:text="@string/folder_empty"
+                android:textColor="@color/muted"
+                android:textSize="15sp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/setupButton"
+            <LinearLayout
+                android:id="@+id/setupView"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" />
-        </LinearLayout>
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
 
-        <!-- Состояние «готово»: сетка приложений -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/grid"
+                <TextView
+                    android:id="@+id/setupMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="@color/ink"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/setupButton"
+                    style="@style/Widget.SecureVault.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/lockButton"
+            style="@style/Widget.SecureVault.Button.Soft"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:padding="8dp" />
-
-        <TextView
-            android:id="@+id/emptyView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="@string/folder_empty"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?android:attr/textColorSecondary"
-            android:visibility="gone" />
-
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/addButton"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
             android:layout_margin="16dp"
-            android:contentDescription="@string/folder_add"
-            android:src="@drawable/ic_add" />
-    </FrameLayout>
+            android:text="@string/folder_lock"
+            app:icon="@drawable/ic_lock" />
+    </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/lockButton"
-        style="@style/Widget.Material3.Button.TonalButton"
-        android:layout_width="match_parent"
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/addButton"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        android:text="@string/folder_lock" />
-</LinearLayout>
+        android:layout_gravity="bottom|end"
+        android:layout_margin="22dp"
+        android:layout_marginBottom="84dp"
+        android:contentDescription="@string/folder_add"
+        android:src="@drawable/ic_add"
+        app:backgroundTint="@color/gold"
+        app:tint="@color/on_gold" />
+</FrameLayout>

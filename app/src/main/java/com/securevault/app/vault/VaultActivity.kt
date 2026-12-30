@@ -70,6 +70,7 @@ class VaultActivity : AppCompatActivity() {
         }
 
         LockBus.addListener(lockedListener)
+        com.securevault.app.util.Animations.pressFeedback(binding.addButton)
     }
 
     override fun onDestroy() {

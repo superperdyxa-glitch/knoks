@@ -128,6 +128,12 @@ class SettingsActivity : AppCompatActivity() {
         binding.backupImportButton.setOnClickListener { promptBackupPin(export = false) }
         binding.supportButton.setOnClickListener { showSupport() }
 
+        com.securevault.app.util.Animations.staggerChildren(binding.contentView)
+        com.securevault.app.util.Animations.pressFeedback(
+            binding.autolockCard, binding.changePinButton, binding.backupExportButton,
+            binding.backupImportButton, binding.supportButton, binding.wipeButton
+        )
+
         binding.changePinButton.setOnClickListener { changePin() }
         binding.wipeButton.setOnClickListener { confirmWipe() }
 
